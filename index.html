@@ -1,0 +1,2939 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>COMMAND CENTER</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --bg:#0a0a0a;--bg2:#0f0f0f;--bg3:#161616;--bg4:#1a1a1a;
+  --green:#00ff41;--green2:#00cc33;--green3:#009922;--green-glow:rgba(0,255,65,0.15);
+  --cyan:#00d4ff;--magenta:#ff00ff;--yellow:#ffdd00;--red:#ff4444;--orange:#ff8800;
+  --text:#a0a0a0;--text2:#707070;--text-bright:#e0e0e0;--white:#ffffff;
+  --border:#1a1a1a;--border2:#252525;
+  --font:'JetBrains Mono',monospace;--font-title:'Orbitron',sans-serif;
+  --sidebar-w:260px;
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:var(--font);background:var(--bg);color:var(--text);display:flex}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:var(--green3);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--green2)}
+
+canvas#matrix{position:fixed;top:0;left:0;width:100%;height:100%;opacity:0.04;pointer-events:none;z-index:0}
+
+#sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);height:100vh;background:var(--bg2);
+  border-right:1px solid var(--border2);display:flex;flex-direction:column;z-index:10;
+  overflow-y:auto;overflow-x:hidden;
+}
+.logo-area{padding:20px 16px;border-bottom:1px solid var(--border2);text-align:center}
+.logo-text{font-family:var(--font-title);font-size:13px;font-weight:700;color:var(--green);letter-spacing:3px;text-shadow:0 0 20px rgba(0,255,65,0.5)}
+.logo-sub{font-size:10px;color:var(--text2);margin-top:4px;letter-spacing:1px}
+.nav-section{padding:16px 16px 6px;font-size:10px;color:var(--text2);letter-spacing:2px;text-transform:uppercase}
+.nav-item{
+  padding:10px 16px;margin:2px 8px;border-radius:6px;cursor:pointer;
+  font-size:12px;color:var(--text);transition:all .15s;display:flex;align-items:center;gap:10px;
+}
+.nav-item:hover{background:var(--bg3);color:var(--text-bright)}
+.nav-item.active{background:rgba(0,255,65,0.08);color:var(--green);border-left:2px solid var(--green)}
+.nav-icon{width:20px;text-align:center;font-size:11px;opacity:0.7}
+.nav-badge{margin-left:auto;background:var(--bg3);color:var(--text2);font-size:10px;padding:2px 6px;border-radius:10px}
+.nav-badge.active{background:rgba(0,255,65,0.15);color:var(--green)}
+.nav-badge.warn{background:rgba(255,171,64,0.2);color:#ffab40;animation:pulse-warn 2s infinite}
+@keyframes pulse-warn{0%,100%{opacity:1}50%{opacity:0.5}}
+.nav-alert-tooltip{position:relative;cursor:help}
+.nav-alert-tooltip .alert-tip{visibility:hidden;opacity:0;position:absolute;left:100%;top:50%;transform:translateY(-50%);margin-left:8px;background:#1a1a1a;border:1px solid #ffab40;color:#ffab40;font-size:11px;padding:8px 12px;border-radius:6px;white-space:nowrap;z-index:100;transition:opacity .2s;pointer-events:none}
+.nav-alert-tooltip:hover .alert-tip{visibility:visible;opacity:1}
+.sidebar-footer{margin-top:auto;padding:12px 16px;border-top:1px solid var(--border2);font-size:10px;color:var(--text2)}
+.status-dot{width:6px;height:6px;border-radius:50%;display:inline-block;margin-right:4px}
+.status-dot.on{background:var(--green);box-shadow:0 0 6px var(--green)}
+.status-dot.off{background:var(--red)}
+.status-dot.plan{background:var(--yellow)}
+
+#main{flex:1;height:100vh;overflow-y:auto;z-index:5;position:relative}
+.main-header{
+  padding:20px 30px;border-bottom:1px solid var(--border2);background:rgba(10,10,10,0.9);
+  backdrop-filter:blur(10px);position:sticky;top:0;z-index:10;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.main-title{font-family:var(--font-title);font-size:16px;color:var(--text-bright);letter-spacing:1px}
+.main-subtitle{font-size:11px;color:var(--text2);margin-top:2px}
+.header-actions{display:flex;gap:12px;align-items:center}
+.btn{
+  padding:8px 16px;border-radius:6px;border:1px solid var(--border2);
+  background:var(--bg3);color:var(--text);font-family:var(--font);font-size:11px;
+  cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:hover{border-color:var(--green3);color:var(--text-bright)}
+.btn-primary{background:rgba(0,255,65,0.1);border-color:var(--green3);color:var(--green)}
+.btn-primary:hover{background:rgba(0,255,65,0.2);box-shadow:0 0 15px rgba(0,255,65,0.1)}
+.btn-danger{border-color:rgba(255,68,68,0.3);color:var(--red)}
+.btn-sm{padding:5px 10px;font-size:10px}
+.btn:disabled{opacity:0.4;cursor:not-allowed}
+
+.content{padding:24px 30px}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px}
+.kpi-card{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:20px;
+  position:relative;overflow:hidden;transition:all .2s;
+}
+.kpi-card:hover{border-color:var(--green3);box-shadow:0 0 20px rgba(0,255,65,0.05)}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--green);opacity:0.3}
+.kpi-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px}
+.kpi-value{font-family:var(--font-title);font-size:28px;color:var(--white);margin:8px 0 4px;font-weight:700}
+.kpi-change{font-size:11px;color:var(--green)}
+
+.card{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:10px;
+  overflow:hidden;transition:all .2s;
+}
+.card:hover{border-color:var(--border2)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:13px;color:var(--text-bright);font-weight:600}
+.card-body{padding:16px 20px}
+
+.grid-negocios{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+.negocio-card{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:10px;padding:20px;
+  cursor:pointer;transition:all .25s;position:relative;overflow:hidden;
+}
+.negocio-card:hover{transform:translateY(-2px);box-shadow:0 8px 30px rgba(0,0,0,0.3)}
+.negocio-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;transition:opacity .2s}
+.negocio-card:hover::before{opacity:1}
+.negocio-sigla{
+  width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-title);font-size:14px;font-weight:700;margin-bottom:12px;
+}
+.negocio-nome{font-size:14px;color:var(--text-bright);font-weight:600;margin-bottom:4px}
+.negocio-desc{font-size:11px;color:var(--text2);line-height:1.4;margin-bottom:12px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.negocio-stats{display:flex;gap:16px}
+.negocio-stat{font-size:11px;color:var(--text)}
+.negocio-stat span{color:var(--text-bright);font-weight:600}
+
+.agente-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.agente-card{
+  background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:0;
+  transition:all .25s;position:relative;overflow:hidden;
+}
+.agente-card:hover{border-color:var(--green3);transform:translateY(-2px);box-shadow:0 4px 24px rgba(0,0,0,0.3)}
+.agente-banner{
+  width:100%;height:90px;position:relative;overflow:hidden;
+}
+.agente-banner img{
+  width:100%;height:100%;object-fit:cover;object-position:center 30%;
+  transition:transform 0.4s ease;filter:brightness(0.7) saturate(1.2);
+}
+.agente-card:hover .agente-banner img{transform:scale(1.08);filter:brightness(0.8) saturate(1.4)}
+.agente-banner-overlay{
+  position:absolute;bottom:0;left:0;right:0;height:40px;
+  background:linear-gradient(transparent,var(--bg2));pointer-events:none;
+}
+.agente-banner-num{
+  position:absolute;top:8px;right:10px;font-size:11px;font-weight:700;
+  font-family:var(--font-mono);color:rgba(255,255,255,0.7);
+  background:rgba(0,0,0,0.5);padding:2px 8px;border-radius:4px;
+  backdrop-filter:blur(4px);z-index:1;
+}
+.agente-body{padding:14px 20px 20px}
+.agente-header{display:flex;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.painel-badge{
+  font-size:9px;font-weight:700;padding:2px 8px;border-radius:4px;
+  background:rgba(0,255,65,0.15);color:#00ff41;border:1px solid rgba(0,255,65,0.3);
+  animation:painel-glow 2s ease-in-out infinite;letter-spacing:1px;
+}
+@keyframes painel-glow{0%,100%{box-shadow:0 0 4px rgba(0,255,65,0.2)}50%{box-shadow:0 0 12px rgba(0,255,65,0.5)}}
+.agente-numero{
+  font-size:10px;color:var(--text2);font-family:var(--font-mono);opacity:0.6;
+}
+.agente-nome{font-size:14px;color:var(--text-bright);font-weight:700;line-height:1.3}
+.agente-tipo{font-size:9px;padding:3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;display:inline-block}
+.trigger-filters{display:flex;gap:6px;flex-wrap:wrap}
+.tf-btn{background:rgba(255,255,255,0.04);border:1px solid var(--border2);color:var(--text2);font-family:var(--font);font-size:10px;padding:4px 10px;border-radius:6px;cursor:pointer;transition:all .2s;letter-spacing:0.5px;display:flex;align-items:center;gap:5px}
+.tf-btn:hover{background:rgba(255,255,255,0.08);color:var(--text-bright)}
+.tf-btn.active{background:color-mix(in srgb,var(--tf-c) 12%,transparent);border-color:color-mix(in srgb,var(--tf-c) 30%,transparent);color:var(--tf-c)}
+.tf-count{font-size:9px;opacity:0.7;font-weight:700}
+.agente-desc{font-size:11px;color:var(--text2);line-height:1.5;margin-bottom:12px}
+.agente-beneficio{font-size:11px;color:var(--green);margin-bottom:12px;padding:8px 12px;background:rgba(0,255,65,0.05);border-radius:8px;border-left:3px solid var(--green3)}
+.agente-footer{display:flex;align-items:center;justify-content:space-between;padding-top:12px;border-top:1px solid var(--border2)}
+.agente-meta{font-size:10px;color:var(--text2)}
+.agente-actions{display:flex;gap:6px;flex-wrap:wrap}
+
+.agente-disabled-wrapper{position:relative;overflow:hidden;border-radius:12px}
+.agente-card.agente-disabled{filter:grayscale(100%);opacity:0.5;pointer-events:auto}
+.agente-card.agente-disabled:hover{opacity:0.65}
+.agente-disabled-wrapper .disabled-ribbon{
+  position:absolute;top:22px;left:-40px;width:170px;padding:4px 0;
+  background:#c0392b;color:#fff;text-align:center;font-size:6px;font-weight:700;
+  letter-spacing:0.8px;transform:rotate(-45deg);z-index:10;
+  box-shadow:0 2px 4px rgba(0,0,0,0.3);text-transform:uppercase;
+  font-family:var(--font-mono);line-height:1.3;
+}
+
+.timeline{display:flex;flex-direction:column;gap:8px}
+.timeline-item{
+  display:flex;gap:12px;padding:12px 16px;background:var(--bg2);border:1px solid var(--border2);
+  border-radius:8px;transition:all .15s;
+}
+.timeline-item:hover{border-color:var(--border2);background:var(--bg3)}
+.timeline-dot{width:8px;height:8px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.timeline-dot.success{background:var(--green);box-shadow:0 0 6px var(--green)}
+.timeline-dot.error{background:var(--red);box-shadow:0 0 6px var(--red)}
+.timeline-dot.waiting{background:var(--yellow);box-shadow:0 0 6px var(--yellow)}
+.timeline-content{flex:1}
+.timeline-title{font-size:12px;color:var(--text-bright);display:flex;align-items:center;gap:4px}
+.tl-agent-num{font-size:9px;font-weight:700;opacity:0.5;font-family:var(--font-mono)}
+.timeline-action{font-size:10px;color:var(--text);margin-top:2px}
+.timeline-time{font-size:10px;color:var(--text2);margin-top:1px}
+
+.fin-form{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:10px;margin-bottom:20px;align-items:end}
+.fin-form.mobile{grid-template-columns:1fr 1fr}
+.form-group{display:flex;flex-direction:column;gap:4px}
+.form-label{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px}
+input,select,textarea{
+  background:var(--bg);border:1px solid var(--border2);color:var(--text-bright);
+  padding:8px 12px;border-radius:6px;font-family:var(--font);font-size:12px;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--green3);box-shadow:0 0 10px rgba(0,255,65,0.1)}
+.fin-table{width:100%;border-collapse:collapse}
+.fin-table th{text-align:left;font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:0.5px;padding:10px 12px;border-bottom:1px solid var(--border2)}
+.fin-table td{padding:10px 12px;font-size:12px;border-bottom:1px solid var(--border)}
+.fin-table tr:hover td{background:var(--bg3)}
+.fin-total{font-family:var(--font-title);font-size:20px;color:var(--green);font-weight:700}
+
+.jarvis-container{display:flex;flex-direction:column;height:calc(100vh - 140px)}
+.jarvis-messages{flex:1;overflow-y:auto;padding:16px 0;display:flex;flex-direction:column;gap:12px}
+.jarvis-msg{max-width:85%;padding:14px 18px;border-radius:12px;font-size:13px;line-height:1.6}
+.jarvis-msg.user{align-self:flex-end;background:rgba(0,255,65,0.1);border:1px solid var(--green3);color:var(--text-bright)}
+.jarvis-msg.ai{align-self:flex-start;background:var(--bg2);border:1px solid var(--border2);color:var(--text)}
+.jarvis-msg.ai .md-bold{color:var(--green);font-weight:600}
+.jarvis-input-area{display:flex;gap:10px;padding:16px 0;border-top:1px solid var(--border2)}
+.jarvis-input{flex:1;background:var(--bg2);border:1px solid var(--border2);color:var(--text-bright);padding:12px 16px;border-radius:8px;font-family:var(--font);font-size:13px;resize:none}
+.jarvis-input:focus{outline:none;border-color:var(--green3)}
+.jarvis-quick{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+
+.loading{display:flex;align-items:center;gap:8px;color:var(--text2);font-size:12px;padding:20px}
+.loading-dots span{animation:blink 1.4s infinite both}
+.loading-dots span:nth-child(2){animation-delay:.2s}
+.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+
+.toast{
+  position:fixed;bottom:24px;right:24px;padding:12px 20px;border-radius:8px;
+  font-size:12px;font-weight:500;z-index:100;animation:slideUp .3s ease;
+  border:1px solid transparent;
+}
+.toast-success{background:rgba(0,255,65,0.1);border-color:var(--green3);color:var(--green)}
+.toast-error{background:rgba(255,68,68,0.1);border-color:rgba(255,68,68,0.3);color:var(--red)}
+.toast-info{background:rgba(0,212,255,0.1);border-color:rgba(0,212,255,0.3);color:var(--cyan)}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+
+.empty{text-align:center;padding:40px;color:var(--text2);font-size:13px}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:10px;font-weight:500}
+
+.scanline{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;z-index:1;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,0.008) 2px,rgba(0,255,65,0.008) 4px)}
+
+/* Login overlay */
+#login-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.95);z-index:1000;display:flex;align-items:center;justify-content:center;flex-direction:column}
+.login-box{background:var(--bg2);border:1px solid var(--green3);border-radius:12px;padding:40px;width:360px;text-align:center}
+.login-title{font-family:var(--font-title);font-size:20px;color:var(--green);letter-spacing:3px;margin-bottom:8px}
+.login-sub{font-size:11px;color:var(--text2);margin-bottom:24px}
+.login-input{width:100%;margin-bottom:16px;padding:12px;text-align:center;font-size:14px;letter-spacing:2px}
+.login-btn{width:100%;padding:12px;background:rgba(0,255,65,0.15);border:1px solid var(--green3);color:var(--green);font-family:var(--font-title);font-size:14px;letter-spacing:2px;cursor:pointer;border-radius:6px;transition:all .2s}
+.login-btn:hover{background:rgba(0,255,65,0.25);box-shadow:0 0 20px rgba(0,255,65,0.2)}
+.login-error{color:var(--red);font-size:11px;margin-top:12px;display:none}
+
+/* Links e API tags */
+.agente-links{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px}
+.link-btn{padding:3px 8px;border-radius:4px;font-size:9px;text-decoration:none;border:1px solid var(--border2);color:var(--text);transition:all .15s;display:inline-flex;align-items:center;gap:3px}
+.link-btn:hover{border-color:var(--green3);color:var(--text-bright)}
+.link-btn.link-n8n{border-color:rgba(0,255,65,0.2);color:var(--green2)}
+.link-btn.link-notion{border-color:rgba(160,160,160,0.2)}
+.link-btn.link-sheet{border-color:rgba(52,168,83,0.3);color:#34a853}
+.link-btn.link-drive{border-color:rgba(66,133,244,0.3);color:#4285f4}
+.link-btn.link-dashboard{border-color:rgba(0,212,255,0.3);color:var(--cyan);font-weight:700;padding:4px 10px;background:rgba(0,212,255,0.08)}
+.link-btn.link-form{border-color:rgba(255,215,64,0.3);color:#ffd740}
+
+/* Agente icon animations */
+@keyframes a-spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+@keyframes a-pulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.15);opacity:0.7}}
+@keyframes a-blink{0%,100%{opacity:1}50%{opacity:0.3}}
+@keyframes a-bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes a-radar{0%{box-shadow:0 0 0 0 currentColor}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+@keyframes a-type{0%,100%{border-right:2px solid currentColor}50%{border-right:2px solid transparent}}
+@keyframes a-ring{0%{transform:rotate(0)}5%{transform:rotate(14deg)}10%{transform:rotate(-14deg)}15%{transform:rotate(10deg)}20%{transform:rotate(-6deg)}25%{transform:rotate(0)}100%{transform:rotate(0)}}
+@keyframes a-dots{0%,100%{content:'...'}33%{content:'..'}66%{content:'.'}}
+@keyframes a-flow{0%{clip-path:inset(100% 0 0 0)}50%{clip-path:inset(0)}100%{clip-path:inset(100% 0 0 0)}}
+.agente-icon.anim-spin{animation:a-spin 4s linear infinite}
+.agente-icon.anim-pulse{animation:a-pulse 2.5s ease-in-out infinite}
+.agente-icon.anim-blink{animation:a-blink 1.5s ease-in-out infinite}
+.agente-icon.anim-bounce{animation:a-bounce 2s ease-in-out infinite}
+.agente-icon.anim-radar{animation:a-radar 2s ease-out infinite}
+.agente-icon.anim-type{animation:a-type 1s step-end infinite}
+.agente-icon.anim-ring{animation:a-ring 3s ease-in-out infinite}
+.agente-icon.anim-dots{animation:a-pulse 1.5s ease-in-out infinite}
+.agente-icon.anim-flow{animation:a-pulse 3s ease-in-out infinite}
+.agente-apis{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}
+.api-tag{font-size:9px;padding:2px 6px;border-radius:3px;background:rgba(255,136,0,0.1);color:var(--orange);border:1px solid rgba(255,136,0,0.15)}
+
+/* Melhorias */
+.melhoria-card{background:var(--bg2);border:1px solid var(--border2);border-radius:8px;padding:14px;margin-bottom:8px;transition:all .2s}
+.melhoria-card:hover{border-color:var(--border2)}
+.melhoria-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.melhoria-texto{font-size:12px;color:var(--text);line-height:1.5;margin-bottom:8px}
+.melhoria-actions{display:flex;gap:4px;align-items:center}
+.prio-alta{border-left:3px solid var(--red)}
+.prio-media{border-left:3px solid var(--yellow)}
+.prio-baixa{border-left:3px solid var(--green)}
+.status-badge{font-size:9px;padding:2px 6px;border-radius:3px}
+.status-pendente{background:rgba(255,221,0,0.1);color:var(--yellow)}
+.status-em_andamento{background:rgba(0,212,255,0.1);color:var(--cyan)}
+.status-concluido{background:rgba(0,255,65,0.1);color:var(--green)}
+.modal-overlay{position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.8);z-index:500;display:flex;align-items:center;justify-content:center}
+.modal-box{background:var(--bg2);border:1px solid var(--green3);border-radius:12px;padding:24px;width:440px;max-height:80vh;overflow-y:auto}
+.modal-title{font-family:var(--font-title);font-size:14px;color:var(--green);margin-bottom:16px;letter-spacing:1px}
+
+/* Voice */
+.voice-btn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border2);background:var(--bg3);color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .2s;flex-shrink:0}
+.voice-btn:hover{border-color:var(--green3);color:var(--green)}
+.voice-btn.active{border-color:var(--green);color:var(--green);animation:vpulse 1.5s infinite}
+@keyframes vpulse{0%,100%{box-shadow:0 0 5px rgba(0,255,65,0.2)}50%{box-shadow:0 0 20px rgba(0,255,65,0.5)}}
+.voice-indicator{font-size:10px;color:var(--green);display:none;align-items:center;gap:4px}
+.voice-indicator.show{display:inline-flex}
+#header-actions-slot{display:flex;gap:10px;align-items:center}
+#header-actions-slot:empty{display:none}
+.voice-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.6);z-index:10000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.voice-modal.show{display:flex}
+.voice-box{background:var(--bg2);border:1px solid var(--green3);border-radius:16px;width:380px;max-width:90vw;overflow:hidden;box-shadow:0 0 40px rgba(0,255,65,0.1);text-align:center;padding:28px 24px}
+.voice-icon{font-size:40px;margin-bottom:12px}
+.voice-status{font-family:var(--font-title);font-size:13px;letter-spacing:2px;margin-bottom:6px}
+.voice-sub{font-size:11px;color:var(--text2);margin-bottom:4px}
+.voice-transcript{font-size:13px;color:var(--text-bright);margin:12px 0;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:8px;border:1px solid var(--border2);font-style:italic;min-height:20px}
+.voice-action{font-size:12px;color:var(--green);margin:8px 0}
+.voice-action.err{color:var(--red)}
+.voice-examples{font-size:10px;color:var(--text2);margin-top:12px;line-height:1.8;text-align:left;padding:10px 12px;background:rgba(255,255,255,0.02);border-radius:8px}
+.voice-examples b{color:var(--text);font-weight:600}
+.voice-bars{display:flex;align-items:center;justify-content:center;gap:3px;height:30px;margin:10px 0}
+.voice-bars span{width:3px;background:var(--green);border-radius:2px;animation:vbar 0.8s ease-in-out infinite}
+.voice-bars span:nth-child(1){animation-delay:0s;height:8px}
+.voice-bars span:nth-child(2){animation-delay:0.1s;height:16px}
+.voice-bars span:nth-child(3){animation-delay:0.2s;height:24px}
+.voice-bars span:nth-child(4){animation-delay:0.3s;height:16px}
+.voice-bars span:nth-child(5){animation-delay:0.4s;height:8px}
+@keyframes vbar{0%,100%{transform:scaleY(0.4);opacity:0.4}50%{transform:scaleY(1);opacity:1}}
+
+/* Exec Modal */
+.exec-modal{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);z-index:10000;align-items:center;justify-content:center;backdrop-filter:blur(4px)}
+.exec-box{background:var(--bg2);border:1px solid var(--green3);border-radius:16px;padding:0;width:440px;max-width:90vw;max-height:80vh;overflow:hidden;box-shadow:0 0 40px rgba(0,255,65,0.1)}
+.exec-header{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--border2)}
+.exec-title{font-size:14px;font-weight:700;color:var(--green);font-family:var(--font-mono)}
+.exec-close{background:none;border:none;color:var(--text2);cursor:pointer;font-size:18px;padding:4px 8px}
+.exec-close:hover{color:var(--text-bright)}
+.exec-body{padding:24px 20px;min-height:120px;max-height:50vh;overflow-y:auto}
+.exec-loading{text-align:center;padding:20px 0}
+.exec-spinner{width:40px;height:40px;border:3px solid var(--border2);border-top-color:var(--green);border-radius:50%;animation:exec-spin 0.8s linear infinite;margin:0 auto 16px}
+@keyframes exec-spin{to{transform:rotate(360deg)}}
+.exec-status{font-size:13px;color:var(--text);font-family:var(--font-mono)}
+.exec-steps{margin-top:16px;font-size:12px;color:var(--text2);font-family:var(--font-mono)}
+.exec-step{padding:6px 0;border-bottom:1px solid var(--border2);display:flex;align-items:center;gap:8px}
+.exec-step:last-child{border-bottom:none}
+.exec-step .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.exec-step .dot.ok{background:var(--green);box-shadow:0 0 6px var(--green)}
+.exec-step .dot.err{background:var(--red);box-shadow:0 0 6px var(--red)}
+.exec-step .dot.run{background:var(--yellow);animation:exec-blink 1s infinite}
+@keyframes exec-blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.exec-result{margin-top:16px;padding:12px;border-radius:8px;font-size:12px;font-family:var(--font-mono);word-break:break-all}
+.exec-result.ok{background:rgba(0,255,65,0.08);border:1px solid rgba(0,255,65,0.2);color:var(--green)}
+.exec-result.err{background:rgba(255,68,68,0.08);border:1px solid rgba(255,68,68,0.2);color:var(--red)}
+.exec-footer{padding:12px 20px;border-top:1px solid var(--border2);display:flex;justify-content:flex-end;gap:8px}
+
+/* Ferramentas Externas */
+.ferramentas-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.ferramenta-card{background:var(--bg2);border:1px solid var(--border2);border-radius:12px;padding:24px;transition:all .2s;cursor:pointer;text-decoration:none;display:block}
+.ferramenta-card:hover{border-color:var(--green3);transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,0,0,0.3)}
+.ferramenta-icon{width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:700;margin-bottom:14px}
+.ferramenta-nome{font-size:14px;color:var(--text-bright);font-weight:600;margin-bottom:6px}
+.ferramenta-desc{font-size:11px;color:var(--text2);line-height:1.4;margin-bottom:10px}
+.ferramenta-url{font-size:10px;color:var(--text);opacity:0.5;word-break:break-all}
+.ferramenta-card{position:relative}
+.ferramenta-card.custom .ferramenta-actions{position:absolute;top:10px;right:10px;display:none;gap:4px}
+.ferramenta-card.custom:hover .ferramenta-actions{display:flex}
+.ferramenta-act-btn{width:24px;height:24px;border-radius:6px;background:var(--bg1);border:1px solid var(--border2);color:var(--text2);font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}
+.ferramenta-act-btn:hover{color:var(--green);border-color:var(--green3)}
+.ferramenta-act-btn.danger:hover{color:#ff4444;border-color:#ff4444}
+.ferramenta-badge-custom{position:absolute;top:10px;left:10px;font-size:8px;color:var(--green);letter-spacing:0.5px;opacity:0.6}
+
+/* Financeiro tabs */
+.fin-tabs{display:flex;gap:0;margin-bottom:20px;border-bottom:1px solid var(--border2)}
+.fin-tab{padding:10px 20px;font-size:12px;color:var(--text2);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s}
+.fin-tab:hover{color:var(--text-bright)}
+.fin-tab.active{color:var(--green);border-bottom-color:var(--green)}
+.cat-bar{height:20px;border-radius:3px;margin-bottom:6px;position:relative;overflow:hidden}
+.cat-bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.cat-bar-label{position:absolute;left:8px;top:2px;font-size:10px;color:var(--white);text-shadow:0 1px 2px rgba(0,0,0,0.8)}
+.cat-bar-val{position:absolute;right:8px;top:2px;font-size:10px;color:var(--white);text-shadow:0 1px 2px rgba(0,0,0,0.8)}
+
+@media(max-width:768px){
+  #sidebar{display:none}
+  .kpi-grid{grid-template-columns:repeat(2,1fr)}
+  .grid-negocios{grid-template-columns:1fr}
+  .agente-grid{grid-template-columns:1fr}
+  .ferramentas-grid{grid-template-columns:1fr}
+  .fin-form{grid-template-columns:1fr}
+  .content{padding:16px}
+}
+
+/* WhatsApp Hub */
+.wp-container{display:flex;height:calc(100vh - 200px);gap:0}
+.wp-sidebar{width:400px;min-width:400px;border-right:1px solid var(--border2);display:flex;flex-direction:column;overflow:hidden}
+.wp-tabs{display:flex;border-bottom:1px solid var(--border2);flex-shrink:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;cursor:grab;user-select:none;flex-wrap:nowrap}
+.wp-tabs::-webkit-scrollbar{display:none}
+.wp-tabs.dragging{cursor:grabbing}
+.wp-tab{flex-shrink:0;white-space:nowrap;min-width:110px;padding:10px 16px;box-sizing:border-box;text-align:center;flex:1;font-size:10px;cursor:pointer;transition:all .15s;border-bottom:2px solid transparent;color:var(--text2)}
+.wp-tab:hover{color:var(--text-bright);background:var(--bg3)}
+.wp-tab.active{color:var(--green);border-bottom-color:var(--green);background:rgba(0,255,65,0.05)}
+.wp-search{padding:10px;border-bottom:1px solid var(--border2);flex-shrink:0}
+.wp-search input{width:100%;padding:8px 12px;font-size:11px}
+.wp-chat-list{flex:1;overflow-y:auto}
+.wp-chat-item{padding:12px 14px;border-bottom:1px solid var(--border);cursor:pointer;transition:all .1s;display:flex;gap:10px;align-items:center;position:relative}
+.wp-chat-item:hover{background:var(--bg3)}
+.wp-chat-item:hover .wp-chat-actions{display:flex}
+.wp-chat-item.active{background:rgba(0,255,65,0.05);border-left:3px solid var(--green)}
+.wp-avatar{overflow:hidden;position:relative;width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text2);flex-shrink:0;font-weight:600}
+.wp-avatar img{border-radius:50%;width:100%;height:100%;object-fit:cover}
+.wp-chat-info{flex:1;min-width:0}
+.wp-chat-name{font-size:12px;color:var(--text-bright);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wp-chat-last{font-size:11px;color:var(--text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.wp-chat-time{font-size:9px;color:var(--text2);flex-shrink:0}
+.wp-chat-unread{background:var(--green);color:var(--bg);font-size:9px;padding:1px 5px;border-radius:10px;font-weight:700}
+.wp-main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:0}
+.wp-msg-header{padding:12px 16px;border-bottom:1px solid var(--border2);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;background:var(--bg2)}
+.wp-msg-name{font-size:13px;color:var(--text-bright);font-weight:600}
+.wp-msg-phone{font-size:10px;color:var(--text2)}
+.wp-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:6px}
+.wp-msg{max-width:70%;padding:10px 14px;border-radius:10px;font-size:12px;line-height:1.5;word-wrap:break-word}
+.wp-msg.sent{align-self:flex-end;background:rgba(0,255,65,0.1);border:1px solid var(--green3);color:var(--text-bright);border-bottom-right-radius:2px}
+.wp-msg.received{align-self:flex-start;background:var(--bg2);border:1px solid var(--border2);color:var(--text);border-bottom-left-radius:2px}
+.wp-msg-time{font-size:9px;color:var(--text2);margin-top:4px}
+.wp-send-area{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--border2);align-items:center;flex-shrink:0;background:var(--bg2)}
+.wp-send-input{flex:1;padding:10px 14px;font-size:12px;border-radius:8px}
+.wp-labels-bar{padding:8px 16px;border-top:1px solid var(--border2);display:flex;gap:6px;flex-wrap:wrap;align-items:center;flex-shrink:0;background:var(--bg2)}
+.wp-label-chip{padding:3px 10px;border-radius:12px;font-size:10px;cursor:pointer;transition:all .15s;border:1px solid var(--border2);color:var(--text2)}
+.wp-label-chip:hover{border-color:var(--green3);color:var(--text-bright)}
+.wp-label-chip.applied{background:rgba(0,255,65,0.1);border-color:var(--green3);color:var(--green)}
+.wp-label-chip.filter-active{background:rgba(0,212,255,0.15);border-color:var(--cyan);color:var(--cyan)}
+.wp-empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--text2);font-size:13px}
+.wp-filter-bar{padding:8px 10px;border-bottom:1px solid var(--border2);display:flex;gap:6px;flex-wrap:wrap;flex-shrink:0}
+.wp-tab-num{font-size:9px;color:var(--text2);margin-top:2px}
+.wp-msg-audio{display:flex;align-items:center;gap:8px;cursor:pointer}
+.wp-msg-audio svg{width:18px;height:18px;fill:currentColor;flex-shrink:0}
+.wp-msg-audio .wp-audio-bar{flex:1;height:4px;background:var(--border2);border-radius:2px;position:relative}
+.wp-msg-audio .wp-audio-bar span{position:absolute;left:0;top:0;height:100%;background:var(--green);border-radius:2px;width:0;transition:width .1s}
+.wp-msg-audio .wp-audio-dur{font-size:9px;color:var(--text2);white-space:nowrap}
+.wp-msg-image{cursor:pointer;max-width:250px;border-radius:8px;overflow:hidden;position:relative}
+.wp-msg-image img{width:100%;display:block;border-radius:8px}
+.wp-msg-image .wp-img-placeholder{width:250px;height:160px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:11px;border-radius:8px}
+.wp-msg-sticker{font-size:48px;line-height:1}
+.wp-msg-caption{font-size:11px;margin-top:6px;color:var(--text)}
+.wp-media-modal{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);z-index:1000;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wp-media-modal img{max-width:90%;max-height:90%;border-radius:8px}
+.wp-unread-badge{width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block;margin-right:4px}
+.wp-chat-actions{position:absolute;right:8px;top:50%;transform:translateY(-50%);display:none;gap:4px}
+.wp-mark-btn{font-size:9px;padding:2px 8px;border:1px solid var(--border2);background:var(--bg2);color:var(--text2);border-radius:4px;cursor:pointer}
+.wp-mark-btn:hover{border-color:var(--green3);color:var(--green)}
+.wp-rec-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border2);background:transparent;color:var(--text2);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;flex-shrink:0}
+.wp-rec-btn:hover{border-color:var(--green3);color:var(--green)}
+.wp-rec-btn.recording,.wp-rec-btn.wp-recording{background:rgba(255,50,50,0.2);border-color:#ff3232;color:#ff3232;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.5}}
+.wp-audio-player{position:fixed;bottom:0;left:0;right:0;background:var(--bg2);border-top:1px solid var(--green3);padding:8px 16px;display:flex;align-items:center;gap:12px;z-index:100}
+.wp-audio-player button{background:none;border:none;color:var(--green);cursor:pointer;padding:4px}
+.wp-audio-progress{flex:1;height:4px;background:var(--border2);border-radius:2px;cursor:pointer;position:relative}
+.wp-audio-progress span{position:absolute;left:0;top:0;height:100%;background:var(--green);border-radius:2px;transition:width .1s}
+.wp-audio-time{font-size:10px;color:var(--text2);min-width:70px;text-align:center}
+.wp-audio-close{cursor:pointer;color:var(--text2);font-size:18px;padding:0 4px}
+.wp-audio-close:hover{color:var(--green)}
+.wp-speed-controls{display:flex;align-items:center;gap:2px;margin-top:4px}
+.wp-speed-btn{font-size:8px;padding:1px 4px;border:1px solid var(--border2);background:transparent;color:var(--text2);border-radius:3px;cursor:pointer}
+.wp-speed-btn.active{border-color:var(--green3);color:var(--green);background:rgba(0,255,65,0.1)}
+.wp-speed-btn:hover{border-color:var(--green3)}
+@media(max-width:768px){.wp-sidebar{width:100%;min-width:100%}.wp-main{display:none}.wp-container{flex-direction:column}}
+
+.tag-filters{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.tag-btn{background:rgba(255,255,255,0.04);border:1px solid var(--border2);color:var(--text2);font-family:var(--font);font-size:10px;padding:4px 10px;border-radius:6px;cursor:pointer;transition:all .2s;letter-spacing:0.5px;display:flex;align-items:center;gap:5px}
+.tag-btn:hover{background:rgba(255,255,255,0.08);color:var(--text-bright)}
+.tag-btn.active{background:color-mix(in srgb,var(--tag-c) 12%,transparent);border-color:color-mix(in srgb,var(--tag-c) 30%,transparent);color:var(--tag-c)}
+.tag-count{font-size:9px;opacity:0.7;font-weight:700}
+.agente-tag{font-size:9px;padding:2px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:0.6px;font-weight:600;display:inline-block;margin-left:4px}
+.agente-tag.tag-ferramenta{background:rgba(0,212,255,0.1);color:#00d4ff;border:1px solid rgba(0,212,255,0.2)}
+.agente-tag.tag-renda{background:rgba(255,215,0,0.1);color:#ffd740;border:1px solid rgba(255,215,0,0.2)}
+.agente-tag-select{-webkit-appearance:none;-moz-appearance:none;appearance:none;font-size:9px;padding:3px 22px 3px 8px;border-radius:4px;text-transform:uppercase;letter-spacing:0.6px;font-weight:600;display:inline-block;margin-left:4px;cursor:pointer;font-family:var(--font);outline:none;transition:all .2s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23888'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:8px 5px}
+.agente-tag-select.sel-ferramenta{background-color:rgba(0,212,255,0.1);color:#00d4ff;border:1px solid rgba(0,212,255,0.2)}
+.agente-tag-select.sel-renda{background-color:rgba(255,215,0,0.1);color:#ffd740;border:1px solid rgba(255,215,0,0.2)}
+.agente-tag-select.sel-none{background-color:rgba(255,255,255,0.05);color:var(--text2);border:1px solid var(--border2)}
+.agente-tag-select:hover{opacity:0.9}
+.agente-tag-select:focus{box-shadow:0 0 0 2px rgba(0,255,65,0.3)}
+.agente-tag-select option{background:var(--bg);color:var(--text-bright);font-family:var(--font)}
+.agente-principal{font-size:10px;color:var(--text2);margin-bottom:8px;padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:6px;border-left:2px solid var(--border2);display:flex;align-items:center;gap:6px}
+.agente-principal-name{color:var(--text-bright);font-weight:500}
+
+/* ===== CHECKLIST SIDEBAR ===== */
+#checklist-sidebar{
+  width:0;min-width:0;height:100vh;background:var(--bg2);
+  border-left:1px solid var(--border2);display:flex;flex-direction:column;
+  z-index:10;overflow:hidden;transition:width .3s ease,min-width .3s ease;
+  position:relative;
+}
+#checklist-sidebar.open{width:320px;min-width:320px}
+#checklist-sidebar .cl-header{
+  padding:16px;border-bottom:1px solid var(--border2);display:flex;
+  align-items:center;justify-content:space-between;flex-shrink:0;
+}
+#checklist-sidebar .cl-title{font-family:var(--font-title);font-size:11px;color:var(--green);letter-spacing:2px}
+#checklist-sidebar .cl-date{font-size:10px;color:var(--text2);margin-top:2px}
+#checklist-sidebar .cl-close{
+  background:none;border:1px solid var(--border2);color:var(--text);
+  font-family:var(--font);font-size:11px;padding:4px 8px;border-radius:4px;
+  cursor:pointer;transition:all .15s;
+}
+#checklist-sidebar .cl-close:hover{border-color:var(--green3);color:var(--green)}
+#checklist-sidebar .cl-body{flex:1;overflow-y:auto;padding:12px 16px}
+#checklist-sidebar .cl-progress-bar{
+  height:4px;background:var(--bg4);border-radius:2px;margin-bottom:16px;overflow:hidden;
+}
+#checklist-sidebar .cl-progress-fill{
+  height:100%;background:var(--green);border-radius:2px;transition:width .3s ease;
+}
+#checklist-sidebar .cl-progress-text{
+  font-size:10px;color:var(--text2);margin-bottom:6px;display:flex;
+  align-items:center;justify-content:space-between;
+}
+.cl-item{margin-bottom:8px}
+.cl-item-row{
+  display:flex;align-items:center;gap:8px;padding:8px 10px;
+  background:var(--bg3);border:1px solid var(--border2);border-radius:6px;
+  transition:all .15s;position:relative;
+}
+.cl-item-row:hover{border-color:var(--border2)}
+.cl-item-row.checked{opacity:0.5}
+.cl-item-row.checked .cl-item-text{text-decoration:line-through}
+.cl-checkbox{
+  width:16px;height:16px;border:1.5px solid var(--text2);border-radius:3px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;transition:all .15s;background:transparent;padding:0;
+}
+.cl-checkbox:hover{border-color:var(--green)}
+.cl-checkbox.checked{background:var(--green);border-color:var(--green)}
+.cl-checkbox.checked::after{content:'\2713';color:var(--bg);font-size:10px;font-weight:700}
+.cl-item-text{flex:1;font-size:11px;color:var(--text-bright);cursor:text;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;user-select:none}
+.cl-item-actions{display:flex;gap:2px;opacity:0;transition:opacity .15s;flex-shrink:0}
+.cl-item-row:hover .cl-item-actions{opacity:1}
+.cl-item-btn{
+  background:none;border:none;color:var(--text2);cursor:pointer;
+  font-family:var(--font);font-size:10px;padding:2px 4px;transition:color .15s;
+}
+.cl-item-btn:hover{color:var(--text-bright)}
+.cl-item-btn.danger:hover{color:var(--red)}
+.cl-sub-progress{font-size:9px;color:var(--text2);flex-shrink:0;margin-right:2px}
+.cl-sub-items{margin-left:24px;margin-top:4px}
+.cl-sub-items .cl-item-row{
+  background:var(--bg);border-color:var(--border);padding:6px 8px;
+}
+.cl-add-sub{
+  display:flex;align-items:center;gap:4px;margin-left:24px;margin-top:4px;
+}
+.cl-add-sub button{
+  background:none;border:1px dashed var(--border2);color:var(--text2);
+  font-family:var(--font);font-size:10px;padding:4px 8px;border-radius:4px;
+  cursor:pointer;transition:all .15s;width:100%;text-align:left;
+}
+.cl-add-sub button:hover{border-color:var(--green3);color:var(--text-bright)}
+.cl-add-item{
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border2);
+}
+.cl-add-item button{
+  background:none;border:1px dashed var(--green3);color:var(--green2);
+  font-family:var(--font);font-size:11px;padding:8px 12px;border-radius:6px;
+  cursor:pointer;transition:all .15s;width:100%;text-align:center;
+}
+.cl-add-item button:hover{background:rgba(0,255,65,0.05);border-style:solid}
+.cl-inline-input{
+  flex:1;background:var(--bg);border:1px solid var(--green3);color:var(--text-bright);
+  font-family:var(--font);font-size:11px;padding:6px 8px;border-radius:4px;
+  outline:none;
+}
+.cl-inline-input:focus{box-shadow:0 0 8px rgba(0,255,65,0.15)}
+.cl-history{
+  margin-top:12px;padding-top:12px;border-top:1px solid var(--border2);
+}
+.cl-history-title{font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px}
+.cl-history-row{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:10px;color:var(--text2);padding:4px 0;
+}
+.cl-history-bar{
+  width:60px;height:4px;background:var(--bg4);border-radius:2px;overflow:hidden;
+}
+.cl-history-bar-fill{height:100%;background:var(--green3);border-radius:2px}
+/* Toggle button for checklist sidebar */
+#checklist-toggle{
+  position:fixed;right:16px;bottom:16px;z-index:20;
+  background:rgba(0,255,65,0.1);border:1px solid var(--green3);color:var(--green);
+  font-family:var(--font);font-size:11px;padding:10px 16px;border-radius:8px;
+  cursor:pointer;transition:all .2s;display:none;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);
+}
+#checklist-toggle:hover{background:rgba(0,255,65,0.2);box-shadow:0 0 20px rgba(0,255,65,0.2)}
+#checklist-toggle.visible{display:flex;align-items:center;gap:8px}
+#checklist-toggle .cl-toggle-badge{
+  background:var(--green);color:var(--bg);font-size:9px;font-weight:700;
+  padding:1px 5px;border-radius:10px;min-width:16px;text-align:center;
+}
+@media(max-width:768px){
+  #checklist-sidebar{position:fixed;right:0;top:0;bottom:0;z-index:100;width:0;min-width:0}
+  #checklist-sidebar.open{width:100vw;min-width:100vw}
+  #checklist-toggle{right:12px;bottom:12px}
+}
+
+</style>
+</head>
+<body>
+<script>
+/* Storage Shim — fallback para in-memory quando CSP bloqueia sessionStorage */
+var _memStore = {};
+var safeStorage = {
+  getItem: function(k) { try { return sessionStorage.getItem(k); } catch(e) { return _memStore[k] || null; } },
+  setItem: function(k, v) { try { sessionStorage.setItem(k, v); } catch(e) { _memStore[k] = String(v); } },
+  removeItem: function(k) { try { sessionStorage.removeItem(k); } catch(e) { delete _memStore[k]; } }
+};
+</script>
+
+<canvas id="matrix"></canvas>
+<div class="scanline"></div>
+
+<div id="login-overlay">
+  <div class="login-box">
+    <div class="login-title">COMMAND CENTER</div>
+    <div class="login-sub">AUTENTICAÇÃO REQUERIDA</div>
+    <input type="password" class="login-input" id="login-password" placeholder="Senha" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">[ ACESSAR ]</button>
+    <div class="login-error" id="login-error">Senha incorreta</div>
+  </div>
+</div>
+<script>if(safeStorage.getItem('cc_token'))document.getElementById('login-overlay').style.display='none';</script>
+
+<aside id="sidebar">
+  <div class="logo-area">
+    <div class="logo-text">COMMAND CENTER</div>
+    <div class="logo-sub">v2.0 // SYSTEM ONLINE</div>
+  </div>
+  <div class="nav-section">PRINCIPAL</div>
+  <div class="nav-item active" data-view="overview" onclick="navigate('overview')">
+    <span class="nav-icon">[&gt;]</span> Overview
+  </div>
+  <div class="nav-section">NEGÓCIOS</div>
+  <div id="nav-negocios"></div>
+    <div class="nav-section">COMUNICACAO</div>
+  <div class="nav-item nav-alert-tooltip" data-view="whatsapp" onclick="navigate('whatsapp')"><span class="nav-icon" style="color:#25d366">[W]</span> WhatsApp Hub<span class="nav-badge warn">!</span><span class="alert-tip">Pendente: inserir APIs oficiais do WhatsApp e comprar números virtuais</span></div>
+  <div class="nav-section">SISTEMA</div>
+  <div class="nav-item" data-view="financeiro" onclick="navigate('financeiro')">
+    <span class="nav-icon">[$]</span> Financeiro
+  </div>
+  <div class="nav-item" data-view="atividades" onclick="navigate('atividades')">
+    <span class="nav-icon">[~]</span> Atividades
+  </div>
+  <div class="nav-item" data-view="jarvis" onclick="navigate('jarvis')">
+    <span class="nav-icon">[*]</span> JARVIS AI
+    <span class="nav-badge active">AI</span>
+  </div>
+  <div class="nav-item" data-view="melhorias" onclick="navigate('melhorias')">
+    <span class="nav-icon">[!]</span> Melhorias
+    <span class="nav-badge" id="melhorias-badge">0</span>
+  </div>
+  <div class="nav-item" data-view="ferramentas" onclick="navigate('ferramentas')">
+    <span class="nav-icon">[+]</span> Ferramentas
+  </div>
+  <div class="sidebar-footer">
+    <div style="display:flex;align-items:center;justify-content:space-between">
+      <div><span class="status-dot on"></span> ONLINE</div>
+      <div style="display:flex;gap:4px">
+        <button class="btn btn-sm" onclick="openChangePassword()" style="font-size:9px;padding:3px 8px" title="Alterar senha">SENHA</button>
+        <button class="btn btn-sm" onclick="doLogout()" style="font-size:9px;padding:3px 8px">SAIR</button>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<div id="main">
+  <div class="main-header">
+    <div>
+      <div class="main-title" id="page-title">OVERVIEW</div>
+      <div class="main-subtitle" id="page-subtitle">Visão geral de todos os negócios</div>
+    </div>
+    <div class="header-actions">
+      <span class="voice-indicator" id="voice-indicator">Ouvindo...</span>
+      <button class="voice-btn" id="voice-btn" onclick="toggleVoice()" title="Comando de voz"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="1" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="21" x2="12" y2="17"/><line x1="8" y1="21" x2="16" y2="21"/></svg></button>
+      <span id="header-actions-slot"></span>
+    </div>
+  </div>
+  <div class="content" id="content"></div>
+</div>
+
+<script>
+var API_URL = 'https://n8n.eltonmiranda.com.br/webhook/command-center-api';
+var WP_API_URL = 'https://n8n.eltonmiranda.com.br/webhook/command-center-wp';
+var WH_SECRET = '5997a692b7393dc4f47db5de024d1406a859a876cb6e291affc396f24873e824';
+
+function escHtml(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+function escAttr(s){if(!s)return '';return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+
+function fmtD(d){if(!d)return '';try{var dt=new Date(d);var h=dt.getHours();var m=dt.getMinutes();return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')}catch(e){return ''}}
+function fmtDShort(d){if(!d)return '';try{var dt=new Date(d);var now=new Date();var diff=now-dt;if(diff<86400000&&dt.getDate()===now.getDate())return fmtD(d);if(diff<172800000)return 'Ontem';return String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')}catch(e){return ''}}
+
+var state = {
+  view: 'overview',
+  negocioId: null,
+  negocios: [],
+  agentes: [],
+  receitas: [],
+  workflows: [],
+  executions: [],
+  jarvisMessages: [],
+  loading: false,
+  tagFilter: 'all',
+  wp: {instance:"whatsapp-automation",chats:[],selectedJid:null,selectedName:null,selectedFoto:"",messages:[],labels:[],contactLabels:{},filterLabel:"",searchQuery:"",filterUnread:false,manualUnread:{},chatCache:{}}
+};
+
+// ========== AUTH ==========
+function doLogin() {
+  var pw = document.getElementById('login-password').value;
+  fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Webhook-Secret': WH_SECRET },
+    body: JSON.stringify({ action: 'login', password: pw })
+  }).then(function(r) { return r.json(); }).then(function(data) {
+    if (data.success && data.token) {
+      safeStorage.setItem('cc_token', data.token);
+      safeStorage.setItem('cc_pw', pw);
+      // Registrar login no WhatsApp API e aguardar
+      fetch(WP_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'login', password: pw })
+      }).then(function(r) { return r.json(); }).then(function(wpData) {
+        if (wpData.success && wpData.token) {
+          safeStorage.setItem('cc_wp_token', wpData.token);
+        }
+      }).catch(function(){}).finally(function(){
+        document.getElementById('login-overlay').style.display = 'none';
+        navigate('overview');
+      });
+    } else {
+      var err = document.getElementById('login-error');
+      err.style.display = 'block';
+      err.textContent = data.message || 'Senha incorreta';
+    }
+  });
+}
+
+function doLogout() {
+  api('logout').then(function() {
+    // Logout do WhatsApp API tambem
+    var wpToken = safeStorage.getItem('cc_wp_token');
+    if (wpToken) {
+      fetch(WP_API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'logout', token: wpToken }) }).catch(function(){});
+    }
+    safeStorage.removeItem('cc_token');
+    safeStorage.removeItem('cc_wp_token');
+    document.getElementById('login-overlay').style.display = 'flex';
+    document.getElementById('login-password').value = '';
+  });
+}
+
+function openChangePassword() {
+  var ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'pw-modal';
+  ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+  ov.innerHTML = '<div class="modal-box">' +
+    '<div class="modal-title">ALTERAR SENHA</div>' +
+    '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Senha atual</label><input type="password" id="pw-old" style="width:100%" placeholder="Senha atual"></div>' +
+    '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Nova senha</label><input type="password" id="pw-new" style="width:100%" placeholder="Nova senha"></div>' +
+    '<div class="form-group" style="margin-bottom:16px"><label class="form-label">Confirmar nova senha</label><input type="password" id="pw-confirm" style="width:100%" placeholder="Confirmar"></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn btn-sm" onclick="document.getElementById(\'pw-modal\').remove()">CANCELAR</button>' +
+    '<button class="btn btn-sm btn-primary" onclick="doChangePassword()">SALVAR</button>' +
+    '</div></div>';
+  document.body.appendChild(ov);
+}
+
+function doChangePassword() {
+  var oldPw = document.getElementById('pw-old').value;
+  var newPw = document.getElementById('pw-new').value;
+  var confirmPw = document.getElementById('pw-confirm').value;
+  if (!oldPw || !newPw) return toast('Preencha todos os campos', 'error');
+  if (newPw !== confirmPw) return toast('As senhas não coincidem', 'error');
+  if (newPw.length < 6) return toast('A nova senha deve ter ao menos 6 caracteres', 'error');
+  api('change_password', { current_password: oldPw, new_password: newPw }).then(function(res) {
+    if (res.success) {
+      toast('Senha alterada com sucesso!', 'success');
+      document.getElementById('pw-modal').remove();
+    } else {
+      toast(res.message || 'Erro ao alterar senha', 'error');
+    }
+  });
+}
+
+function checkAuth() {
+  var token = safeStorage.getItem('cc_token');
+  if (!token) {
+    document.getElementById('login-overlay').style.display = 'flex';
+    return;
+  }
+  api('get_overview').then(function(data) {
+    if (data.error === 'unauthorized') {
+      safeStorage.removeItem('cc_token');
+      document.getElementById('login-overlay').style.display = 'flex';
+    } else {
+      document.getElementById('login-overlay').style.display = 'none';
+      // Validar WP token tambem
+      var wpT = safeStorage.getItem('cc_wp_token');
+      if (!wpT) {
+        var pw = safeStorage.getItem('cc_last_pw');
+      }
+      navigate('overview');
+    }
+  }).catch(function() {
+    document.getElementById('login-overlay').style.display = 'flex';
+  });
+}
+
+// ========== API ==========
+function api(action, data) {
+  var body = Object.assign({ action: action, token: safeStorage.getItem('cc_token') || '' }, data || {});
+  return fetch(API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Webhook-Secret': WH_SECRET },
+    body: JSON.stringify(body)
+  }).then(function(r) { return r.json(); }).then(function(d) {
+    if (d.error === 'unauthorized') {
+      safeStorage.removeItem('cc_token');
+      document.getElementById('login-overlay').style.display = 'flex';
+      throw new Error('unauthorized');
+    }
+    return d;
+  });
+}
+
+function wpApi(action, data) {
+  var token = safeStorage.getItem('cc_wp_token') || safeStorage.getItem('cc_token') || '';
+  var body = Object.assign({ action: action, token: token }, data || {});
+  return fetch(WP_API_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  }).then(function(r) {
+    var dbg0 = document.getElementById('wp-debug');
+    if (dbg0 && action === 'get_chats') dbg0.innerHTML += '<br>HTTP status: ' + r.status + ' | ok: ' + r.ok;
+    return r.text().then(function(txt) {
+      var dbg = document.getElementById('wp-debug');
+      if (dbg && action === 'get_chats') {
+        dbg.innerHTML += '<br>Raw response length: ' + txt.length;
+        dbg.innerHTML += '<br>First 100: ' + txt.substring(0, 100).replace(/</g, '&lt;');
+      }
+      try {
+        var d = JSON.parse(txt);
+        if (d.error === 'unauthorized') {
+          safeStorage.removeItem('cc_token');
+          safeStorage.removeItem('cc_wp_token');
+          document.getElementById('login-overlay').style.display = 'flex';
+          throw new Error('unauthorized');
+        }
+        // Unwrap n8n API response wrapper
+        if (d.type === 'raw' && d.data) {
+          if (dbg) dbg.innerHTML += '<br>Unwrapping raw data';
+          return d.data;
+        }
+        return d;
+      } catch(e) {
+        if (dbg) dbg.innerHTML += '<br><span style="color:#ff4444">JSON parse error: ' + e.message + '</span>';
+        throw e;
+      }
+    });
+  });
+}
+
+// ========== NAVIGATION ==========
+function navigate(view, params) {
+  state.view = view;
+  state.negocioId = params ? params.negocioId : null;
+  if (view === 'negocio') { state.tagFilter = 'all'; state.triggerFilter = 'all'; }
+  if (view === 'negocio') { clState.loaded = false; }
+  document.querySelectorAll('.nav-item').forEach(function(el) { el.classList.remove('active'); });
+  var navEl = document.querySelector('.nav-item[data-view="' + view + '"]');
+  if (navEl) navEl.classList.add('active');
+  if (params && params.negocioId) {
+    var negNav = document.querySelector('.nav-item[data-negocio="' + params.negocioId + '"]');
+    if (negNav) negNav.classList.add('active');
+  }
+  renderView();
+}
+
+function renderView() {
+  var _m=document.getElementById("main");if(_m)_m.style.overflow=state.view==="whatsapp"?"hidden":"auto";
+  updateMelhoriasBadge();
+  showChecklistToggle(state.view === "negocio");
+  switch(state.view) {
+    case 'overview': renderOverview(); break;
+    case 'negocio': renderNegocio(); break;
+    case 'financeiro': renderFinanceiro(); break;
+    case 'atividades': renderAtividades(); break;
+    case 'jarvis': renderJarvis(); break;
+    case 'melhorias': renderMelhorias(); break;
+    case 'ferramentas': renderFerramentas(); break;
+    case 'whatsapp': renderWhatsApp(); break;
+    default: renderOverview();
+  }
+}
+
+// ========== RENDER: OVERVIEW ==========
+function renderOverview() {
+  setHeader('OVERVIEW', 'Visão geral de todos os negócios e agentes');
+  setActions('<button class="btn btn-primary" onclick="refreshAll()">[ REFRESH ]</button>');
+  showLoading();
+  api('get_overview').then(function(data) {
+    var r = data.resumo || {};
+    var html = '';
+    html += '<div class="kpi-grid">';
+    html += kpiCard('Negócios Ativos', r.totalNegocios || 0, 'de ' + (data.negocios || []).length + ' total');
+    html += kpiCard('Agentes IA', r.agentesAtivos || 0, 'operacionais');
+    html += kpiCard('Receita Total', 'R$ ' + formatNum(r.receitaTotal || 0), 'acumulado');
+    html += kpiCard('Sistema', 'ONLINE', 'todos operacionais');
+    html += '</div>';
+    html += '<div class="card-header" style="padding:0 0 16px"><div class="card-title">NEGÓCIOS</div></div>';
+    html += '<div class="grid-negocios">';
+    (data.negocios || []).forEach(function(n) {
+      var statusClass = n.status === 'ativo' ? 'on' : 'plan';
+      html += '<div class="negocio-card" onclick="navigate(\'negocio\',{negocioId:\'' + n.id + '\'})" style="border-color:' + n.cor + '15">';
+      html += '<div style="position:absolute;top:0;left:0;right:0;height:3px;background:' + n.cor + ';opacity:0.5"></div>';
+      html += '<div class="negocio-sigla" style="background:' + n.cor + '15;color:' + n.cor + '">' + n.sigla + '</div>';
+      html += '<div class="negocio-nome">' + n.nome + '</div>';
+      html += '<div class="negocio-desc">' + (n.descricao || '') + '</div>';
+      html += '<div class="negocio-stats">';
+      html += '<div class="negocio-stat"><span class="status-dot ' + statusClass + '"></span> ' + n.status + '</div>';
+      html += '<div class="negocio-stat"><span>' + (n.agentes || 0) + '</span> agentes</div>';
+      html += '<div class="negocio-stat">R$ <span>' + formatNum(n.receita || 0) + '</span></div>';
+      html += '</div></div>';
+    });
+    html += '</div>';
+    state.negocios = data.negocios || [];
+    setContent(html);
+    buildNavNegocios(state.negocios);
+  });
+}
+
+// ========== RENDER: NEGOCIO ==========
+function renderNegocio() {
+  var negId = state.negocioId;
+  if (!negId) return navigate('overview');
+  showLoading();
+  api('get_negocio', { negocio_id: negId }).then(function(data) {
+    var neg = data.negocio || {};
+    var agentes = data.agentes || [];
+    state.agentesCache = agentes;
+    state.triggerFilter = state.triggerFilter || 'all';
+    setHeader(neg.nome || negId, neg.descricao || '');
+    setActions(
+      '<button class="btn btn-sm" onclick="navigate(\'overview\')">[&lt; VOLTAR]</button>' +
+      '<button class="btn btn-sm btn-primary" onclick="refreshNegocio()">[ REFRESH ]</button>'
+    );
+    var html = '';
+    html += '<div class="kpi-grid">';
+    html += kpiCard('Agentes', agentes.length, 'neste negócio');
+    html += kpiCard('Ativos', agentes.filter(function(a){return a.status==="ativo"}).length, 'operacionais');
+    html += kpiCard('Receita', 'R$ ' + formatNum(data.receitaTotal || 0), 'acumulado');
+    html += kpiCard('Workflows', agentes.reduce(function(s,a){return s+(a.workflows||0)},0), 'total');
+    html += '</div>';
+    // Trigger type filter
+    var countManual = agentes.filter(function(a){return a.triggerType==='manual'}).length;
+    var countSchedule = agentes.filter(function(a){return a.triggerType==='schedule'}).length;
+    var countAuto = agentes.filter(function(a){return a.triggerType==='auto'}).length;
+    var countForm = agentes.filter(function(a){return a.triggerType==='form'}).length;
+    var tf = state.triggerFilter;
+    html += '<div style="margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">';
+    html += '<div class="card-title">AGENTES</div>';
+    html += '<div class="trigger-filters">';
+    html += '<button class="tf-btn' + (tf==='all'?' active':'') + '" onclick="setTriggerFilter(\'all\')" style="--tf-c:var(--green)">TODOS <span class="tf-count">' + agentes.length + '</span></button>';
+    if (countManual) html += '<button class="tf-btn' + (tf==='manual'?' active':'') + '" onclick="setTriggerFilter(\'manual\')" style="--tf-c:#a0a0a0">MANUAL <span class="tf-count">' + countManual + '</span></button>';
+    if (countSchedule) html += '<button class="tf-btn' + (tf==='schedule'?' active':'') + '" onclick="setTriggerFilter(\'schedule\')" style="--tf-c:#ffdd00">AGENDADO <span class="tf-count">' + countSchedule + '</span></button>';
+    if (countAuto) html += '<button class="tf-btn' + (tf==='auto'?' active':'') + '" onclick="setTriggerFilter(\'auto\')" style="--tf-c:#ff8800">AUTOMÁTICO <span class="tf-count">' + countAuto + '</span></button>';
+    if (countForm) html += '<button class="tf-btn' + (tf==='form'?' active':'') + '" onclick="setTriggerFilter(\'form\')" style="--tf-c:#00d4ff">FORMULÁRIO <span class="tf-count">' + countForm + '</span></button>';
+    html += '</div></div>';
+    var countFerr=agentes.filter(function(a){return a.tag==='ferramenta'}).length;
+    var countRen=agentes.filter(function(a){return a.tag==='renda'}).length;
+    var tagF=state.tagFilter;
+    html+='<div style="display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap">';
+    html+='<span style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:1px">Categoria:</span>';
+    html+='<div class="tag-filters">';
+    html+='<button class="tag-btn'+(tagF==='all'?' active':'')+'" onclick="setTagFilter(\'all\')" style="--tag-c:var(--green)">TODOS <span class="tag-count">'+agentes.length+'</span></button>';
+    if(countFerr)html+='<button class="tag-btn'+(tagF==='ferramenta'?' active':'')+'" onclick="setTagFilter(\'ferramenta\')" style="--tag-c:#00d4ff">FERRAMENTAS <span class="tag-count">'+countFerr+'</span></button>';
+    if(countRen)html+='<button class="tag-btn'+(tagF==='renda'?' active':'')+'" onclick="setTagFilter(\'renda\')" style="--tag-c:#ffd740">GERACAO DE RENDA <span class="tag-count">'+countRen+'</span></button>';
+    html+='</div></div>';
+    var filteredAgentes=agentes;
+    if(tf!=='all')filteredAgentes=filteredAgentes.filter(function(a){return a.triggerType===tf;});
+    if(tagF!=='all')filteredAgentes=filteredAgentes.filter(function(a){return a.tag===tagF;});
+    html += '<div class="agente-grid">';
+    filteredAgentes.forEach(function(a) {
+      var acor = a.cor || neg.cor || '#00ff41';
+      var isDisabled = DESATIVADOS[a.id] || null;
+      if (isDisabled) { html += '<div class="agente-disabled-wrapper">'; }
+      html += '<div class="agente-card' + (isDisabled ? ' agente-disabled' : '') + '">';
+      if (a.gif) {
+        html += '<div class="agente-banner" style="border-bottom:2px solid ' + acor + '40">';
+        html += '<img src="' + a.gif + '" alt="' + a.nome + '" onerror="this.parentNode.style.display=\'none\'">';
+        html += '<div class="agente-banner-overlay"></div>';
+        html += '<div class="agente-banner-num" style="background:' + acor + '90">#' + a.numero + '</div>';
+        html += '</div>';
+      } else {
+        html += '<div style="height:3px;background:linear-gradient(90deg,' + acor + ',' + acor + '40)"></div>';
+      }
+      html += '<div class="agente-body">';
+      var hasPainel = (a.links || []).some(function(l){ return l.type === 'dashboard' || l.type === 'form'; });
+      html += '<div class="agente-header">';
+      html += '<div class="agente-nome" style="color:' + acor + '">' + a.nome + '</div>';
+      if (!a.gif) html += '<span class="agente-numero">#' + a.numero + '</span>';
+      html += '<span class="agente-tipo" style="background:' + getTriggerColor(a.triggerType) + '20;color:' + getTriggerColor(a.triggerType) + '">' + getTriggerLabel(a.triggerType) + '</span>';
+      html+='<select class="agente-tag-select sel-'+(a.tag||'none')+'" onchange="event.stopPropagation();changeAgentTag(this,\''+a.id+'\')" onclick="event.stopPropagation()">';html+='<option value=""'+((!a.tag)?' selected':'')+'>-- Categoria --</option>';html+='<option value="ferramenta"'+((a.tag==='ferramenta')?' selected':'')+'>Ferramenta automatizada</option>';html+='<option value="renda"'+((a.tag==='renda')?' selected':'')+'>Geracao de Renda</option>';html+='</select>';
+      if (hasPainel) html += '<span class="painel-badge">PAINEL</span>';
+      html += '</div>';
+      html += '<div class="agente-desc">' + (a.descricao || '') + '</div>';
+      if(a.agentePrincipal){html+='<div class="agente-principal" style="border-left-color:'+acor+'40"><span style="opacity:0.7">&#9655;</span> Agente: <span class="agente-principal-name">'+a.agentePrincipal+'</span></div>';}
+      if (a.beneficios) html += '<div class="agente-beneficio">' + a.beneficios + '</div>';
+      if (a.links && a.links.length > 0) {
+        html += '<div class="agente-links">';
+        a.links.forEach(function(l) {
+          var cls = 'link-btn link-' + (l.icon || l.type || 'n8n');
+          html += '<a href="' + l.url + '" target="_blank" rel="noopener noreferrer" class="' + cls + '" title="' + l.label + '">' + l.label + '</a>';
+        });
+        html += '</div>';
+      }
+      if (a.paidApis && a.paidApis.length > 0) {
+        html += '<div class="agente-apis">';
+        a.paidApis.forEach(function(p) {
+          html += '<span class="api-tag" title="' + p.name + ' (' + p.billing + ')">[$] ' + p.name + '</span>';
+        });
+        html += '</div>';
+      }
+      html += '<div class="agente-footer">';
+      html += '<div class="agente-meta"><span style="color:' + acor + '">' + (a.workflows || 0) + '</span> workflows &middot; <span style="color:' + acor + '">' + (a.links ? a.links.length : 0) + '</span> links</div>';
+      html += '<div class="agente-actions">';
+      html += getTriggerButton(a);
+      html += ' <button class="btn btn-sm" onclick="event.stopPropagation();openMelhoriaModal(\'' + a.id + '\',\'' + a.negocio + '\',\'' + a.nome.replace(/'/g,'') + '\')">[ + ]</button>';
+      if (a.dashboardUrl) html += ' <button class="btn btn-sm" onclick="window.open(\'' + a.dashboardUrl + '\',\'_blank\',\'noopener,noreferrer\')">Dashboard</button>';
+      if (a.painelUrl) html += ' <button class="btn btn-sm" onclick="window.open(\'' + a.painelUrl + '\',\'_blank\',\'noopener,noreferrer\')">Painel</button>';
+      html += '</div></div></div></div>';
+      if (isDisabled) { html += '<div class="disabled-ribbon">' + isDisabled + '</div></div>'; }
+    });
+    html += '</div>';
+    if (filteredAgentes.length === 0) html += '<div class="empty">Nenhum agente ' + (tf !== 'all' ? 'do tipo ' + getTriggerLabel(tf) : '') + ' neste negócio</div>';
+    setContent(html);
+  });
+}
+
+function setTagFilter(tag){state.tagFilter=tag;renderNegocio();}
+function changeAgentTag(selectEl, agenteId) {
+  var newTag = selectEl.value;
+  if (!newTag) { toast('Selecione uma categoria', 'warning'); return; }
+  api('update_agent_tag', { agente_id: agenteId, tag: newTag }).then(function(res) {
+    if (res.success) {
+      toast('Categoria atualizada: ' + (newTag === 'renda' ? 'Geracao de Renda' : 'Ferramenta automatizada'), 'success');
+      renderNegocio();
+    } else {
+      toast('Erro ao atualizar categoria: ' + (res.error || 'desconhecido'), 'error');
+      renderNegocio();
+    }
+  });
+}
+function setTriggerFilter(type) {
+  state.triggerFilter = type;
+  renderNegocio();
+}
+
+// ========== RENDER: FINANCEIRO ==========
+function renderFinanceiro() {
+  setHeader('FINANCEIRO', 'Controle de receitas por negócio');
+  setActions('<button class="btn btn-primary btn-sm" onclick="refreshFinanceiro()">[ REFRESH ]</button>');
+  showLoading();
+  api('get_receitas').then(function(data) {
+    state.receitas = data.receitas || [];
+    var html = '';
+    html += '<div class="kpi-grid">';
+    html += kpiCard('Receita Total', 'R$ ' + formatNum(data.total || 0), state.receitas.length + ' entradas');
+    var recorrente = state.receitas.filter(function(r){return r.tipo==='recorrente'}).reduce(function(s,r){return s+(parseFloat(r.valor)||0)},0);
+    html += kpiCard('Recorrente', 'R$ ' + formatNum(recorrente), 'mensal');
+    var avulso = state.receitas.filter(function(r){return r.tipo==='avulso'}).reduce(function(s,r){return s+(parseFloat(r.valor)||0)},0);
+    html += kpiCard('Avulso', 'R$ ' + formatNum(avulso), 'pontual');
+    html += '</div>';
+
+    html += '<div class="card" style="margin-bottom:20px"><div class="card-header"><div class="card-title">NOVA RECEITA</div></div><div class="card-body">';
+    html += '<div class="fin-form" id="fin-form">';
+    html += '<div class="form-group"><label class="form-label">Descrição</label><input id="fin-desc" placeholder="Ex: Website cliente X"></div>';
+    html += '<div class="form-group"><label class="form-label">Valor (R$)</label><input id="fin-valor" type="number" step="0.01" placeholder="0.00"></div>';
+    html += '<div class="form-group"><label class="form-label">Negócio</label><select id="fin-neg">';
+    html += '<option value="agencia">Agência</option><option value="conteudo">Conteúdo</option><option value="websites">Websites</option>';
+    html += '<option value="infoprodutos">Infoprodutos</option><option value="apps">Micro SaaS</option><option value="fisicos">Produtos Fisicos</option>';
+    html += '<option value="investimentos">Investimentos</option><option value="network">Network</option>';
+    html += '</select></div>';
+    html += '<div class="form-group"><label class="form-label">Tipo</label><select id="fin-tipo"><option value="avulso">Avulso</option><option value="recorrente">Recorrente</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Categoria</label><select id="fin-cat"><option value="servico">Serviço</option><option value="produto">Produto</option><option value="comissao">Comissão</option><option value="ads">Ads</option><option value="outro">Outro</option></select></div>';
+    html += '<div class="form-group"><label class="form-label">Data</label><input id="fin-data" type="date" value="' + new Date().toISOString().split('T')[0] + '"></div>';
+    html += '<div class="form-group" style="justify-content:flex-end"><button class="btn btn-primary" onclick="addReceita()">+ ADICIONAR</button></div>';
+    html += '</div></div></div>';
+
+    html += '<div class="card"><div class="card-header"><div class="card-title">RECEITAS</div></div><div class="card-body">';
+    if (state.receitas.length === 0) {
+      html += '<div class="empty">Nenhuma receita cadastrada</div>';
+    } else {
+      html += '<table class="fin-table"><thead><tr><th>Data</th><th>Descrição</th><th>Negócio</th><th>Tipo</th><th>Categoria</th><th style="text-align:right">Valor</th><th></th></tr></thead><tbody>';
+      state.receitas.slice().reverse().forEach(function(r) {
+        html += '<tr><td>' + (r.data || '-') + '</td><td style="color:var(--text-bright)">' + (r.descricao || '-') + '</td>';
+        html += '<td>' + (r.negocio || '-') + '</td><td><span class="tag" style="background:' + (r.tipo==='recorrente'?'rgba(0,255,65,0.1);color:var(--green)':'rgba(0,212,255,0.1);color:var(--cyan)') + '">' + (r.tipo || '-') + '</span></td>';
+        html += '<td>' + (r.categoria || '-') + '</td>';
+        html += '<td style="text-align:right;color:var(--green);font-weight:600">R$ ' + formatNum(parseFloat(r.valor)||0) + '</td>';
+        html += '<td><button class="btn btn-sm btn-danger" onclick="deleteReceita(\'' + r.id + '\')">[x]</button></td></tr>';
+      });
+      html += '</tbody></table>';
+    }
+    html += '</div></div>';
+    setContent(html);
+  });
+}
+
+// ========== AGENTES DESATIVADOS ==========
+var DESATIVADOS = {
+  "ag07": "DESATIVADO TEMPORARIAMENTE"
+};
+
+// ========== RENDER: ATIVIDADES ==========
+var AGENTES_MAP = {};
+(function() {
+  var ag = [{"id":"ag01","nome":"Criação e agendamento de conteúdo","workflowId":"Saun6jAtrHcJcFHg","cor":"#e040fb","triggerType":"manual"},{"id":"ag02","nome":"Criação de landing pages","workflowId":"yVgMQ40eqZBffZzL","cor":"#00e5ff","triggerType":"manual"},{"id":"ag03","nome":"Contabilidade e gestão financeira","workflowId":"hsSCo20ZAcnjOSxJ","cor":"#76ff03","triggerType":"schedule"},{"id":"ag04","nome":"Prospecção orgânica","workflowId":"jkSTP0QMS10YUkeR","cor":"#ffab40","triggerType":"schedule"},{"id":"ag05","nome":"Criação de copy","workflowId":"j1rgQNaqrCh1Yblj","cor":"#ffd740","triggerType":"form"},{"id":"ag06","nome":"Criador de criativos para Meta Ads","workflowId":"jqCt4gYPDeUalCS1","cor":"#ff4081","triggerType":"manual"},{"id":"ag07","nome":"Atendimento humanizado","workflowId":"fWcR2GHvVzfKBLS1","cor":"#448aff","triggerType":"auto"},{"id":"ag08","nome":"Notificações da agência","workflowId":"j5ni8gQqOwwAl4Xw","cor":"#ff6e40","triggerType":"schedule"},{"id":"ag09","nome":"Processo de follow-up","workflowId":"YMWjpfHXl7db5AMb","cor":"#69f0ae","triggerType":"form"},{"id":"ag10","nome":"Meta Ads","workflowId":"HrVewoLYsHu3fxFb","cor":"#536dfe","triggerType":"form"},{"id":"ag11","nome":"Funil de infoproduto","workflowId":"XpSjudVVqfbkNRkB","cor":"#ea80fc","triggerType":"form"}];
+  ag.forEach(function(a) { AGENTES_MAP[a.workflowId] = a; });
+})();
+
+function getAgentForWorkflow(wfId) {
+  return AGENTES_MAP[wfId] || null;
+}
+
+function getModeLabel(mode) {
+  var labels = { webhook: 'via API', trigger: 'agendado', manual: 'manual', internal: 'interno', integrated: 'integrado', retry: 'retry' };
+  return labels[mode] || mode;
+}
+
+function getStatusLabel(status) {
+  var labels = { success: 'concluído', error: 'erro', waiting: 'aguardando', running: 'executando', crashed: 'crash' };
+  return labels[status] || status;
+}
+
+function renderAtividades() {
+  setHeader('ATIVIDADES', 'Histórico de execuções dos workflows');
+  setActions('<button class="btn btn-primary btn-sm" onclick="renderAtividades()">[ REFRESH ]</button>');
+  showLoading();
+  Promise.all([
+    api('get_executions', { limit: 50 }),
+    state.workflowNames ? Promise.resolve(null) : api('get_workflows')
+  ]).then(function(results) {
+    var data = results[0];
+    if (results[1]) {
+      state.workflowNames = {};
+      (results[1].workflows || []).forEach(function(w) { state.workflowNames[w.id] = w.name; });
+    }
+    var execs = data.executions || [];
+    state.executions = execs;
+    var html = '';
+    html += '<div class="kpi-grid">';
+    var success = execs.filter(function(e){return e.status==='success'}).length;
+    var errors = execs.filter(function(e){return e.status==='error'}).length;
+    html += kpiCard('Total', execs.length, 'últimas execuções');
+    html += kpiCard('Sucesso', success, Math.round(execs.length?success/execs.length*100:0) + '%');
+    html += kpiCard('Erros', errors, Math.round(execs.length?errors/execs.length*100:0) + '%');
+    html += '</div>';
+    html += '<div class="card"><div class="card-header"><div class="card-title">TIMELINE</div></div><div class="card-body">';
+    if (execs.length === 0) {
+      html += '<div class="empty">Nenhuma execução recente</div>';
+    } else {
+      html += '<div class="timeline">';
+      execs.forEach(function(e) {
+        var statusClass = e.status === 'success' ? 'success' : e.status === 'error' ? 'error' : 'waiting';
+        var agent = getAgentForWorkflow(e.workflowId);
+        var displayName = '';
+        var acor = 'var(--text-bright)';
+        if (agent) {
+          displayName = agent.nome;
+          acor = agent.cor;
+        } else {
+          displayName = (state.workflowNames && state.workflowNames[e.workflowId]) || e.workflowName || 'Workflow ' + e.workflowId;
+        }
+        var actionLabel = getModeLabel(e.mode);
+        if (e.status === 'error') actionLabel = 'ERRO na execução';
+
+        html += '<div class="timeline-item">';
+        html += '<div class="timeline-dot ' + statusClass + '"></div>';
+        html += '<div class="timeline-content">';
+        html += '<div class="timeline-title" style="color:' + acor + '">';
+        if (agent) html += '<span class="tl-agent-num">#' + agent.id.replace('ag','') + '</span> ';
+        html += displayName + '</div>';
+        html += '<div class="timeline-action">' + actionLabel + '</div>';
+        html += '<div class="timeline-time">' + formatDate(e.startedAt) + ' // ' + getStatusLabel(e.status) + '</div>';
+        html += '</div></div>';
+      });
+      html += '</div>';
+    }
+    html += '</div></div>';
+    setContent(html);
+  });
+}
+
+// ========== RENDER: JARVIS ==========
+function renderJarvis() {
+  setHeader('JARVIS AI', 'Assistente de voz inteligente');
+  setActions('');
+  var html = '<div class="jarvis-iframe-wrapper" style="width:100%;height:calc(100vh - 140px);border:0;background:#0a0a0f;border-radius:8px;overflow:hidden;">' +
+    '<iframe src="https://contatoeltonmiranda-code.github.io/jarvis-ia-preview/" ' +
+    'style="width:100%;height:100%;border:0;" ' +
+    'allow="microphone; autoplay" ' +
+    'title="Jarvis IA"></iframe>' +
+    '</div>';
+  setContent(html);
+}
+
+// ========== JARVIS FUNCTIONS ==========
+function jarvisAsk(msg) {
+  document.getElementById('jarvis-input').value = msg;
+  jarvisSend();
+}
+
+function jarvisSend() {
+  var input = document.getElementById('jarvis-input');
+  var msg = input.value.trim();
+  if (!msg) return;
+  input.value = '';
+  state.jarvisMessages.push({ role: 'user', content: msg });
+  renderJarvisMessages();
+  addJarvisLoading();
+  api('get_sugestoes', { mensagem: msg }).then(function(data) {
+    removeJarvisLoading();
+    state.jarvisMessages.push({ role: 'ai', content: data.resposta || 'Sem resposta' });
+    renderJarvisMessages();
+  }).catch(function(err) {
+    removeJarvisLoading();
+    state.jarvisMessages.push({ role: 'ai', content: 'Erro ao conectar com o JARVIS: ' + err.message });
+    renderJarvisMessages();
+  });
+}
+
+function renderJarvisMessages() {
+  var container = document.getElementById('jarvis-messages');
+  if (!container) return;
+  var html = '';
+  state.jarvisMessages.forEach(function(m) {
+    html += '<div class="jarvis-msg ' + m.role + '">' + formatMarkdown(m.content) + '</div>';
+  });
+  container.innerHTML = html;
+  scrollJarvis();
+}
+
+function addJarvisLoading() {
+  var container = document.getElementById('jarvis-messages');
+  if (!container) return;
+  container.innerHTML += '<div class="jarvis-msg ai" id="jarvis-loading"><div class="loading"><div class="loading-dots"><span>.</span><span>.</span><span>.</span></div> JARVIS processando...</div></div>';
+  scrollJarvis();
+}
+
+function removeJarvisLoading() {
+  var el = document.getElementById('jarvis-loading');
+  if (el) el.remove();
+}
+
+function scrollJarvis() {
+  var el = document.getElementById('jarvis-messages');
+  if (el) setTimeout(function() { el.scrollTop = el.scrollHeight; }, 50);
+}
+
+// ========== AGENT TRIGGER ==========
+function triggerAgent(agenteId) {
+  showExecModal(agenteId);
+  api('trigger_agent', { agente_id: agenteId }).then(function(data) {
+    if (data.error) { closeExecModal(); toast(data.error, 'error'); return; }
+    if (data.type === 'form' && data.url) {
+      closeExecModal();
+      window.open(data.url, '_blank', 'noopener,noreferrer');
+      toast('Formulário aberto em nova aba', 'success');
+    } else if (data.type === 'auto') {
+      updateExecModal('auto', data);
+    } else if (data.type === 'execution_result' || data.success !== undefined) {
+      updateExecModal(data.success ? 'success' : 'error', data);
+    } else {
+      updateExecModal('info', data);
+    }
+  }).catch(function(err) {
+    updateExecModal('timeout', { error: err.message });
+  });
+}
+
+function showExecModal(agenteId) {
+  var modal = document.getElementById('exec-modal');
+  var title = document.getElementById('exec-title');
+  var body = document.getElementById('exec-body');
+  var footer = document.getElementById('exec-footer');
+  var agName = agenteId;
+  var agentes = state.agentesCache || [];
+  for (var i = 0; i < agentes.length; i++) {
+    if (agentes[i].id === agenteId) { agName = agentes[i].nome; break; }
+  }
+  title.textContent = '[ EXECUTANDO ] ' + agName;
+  body.innerHTML = '<div class="exec-loading"><div class="exec-spinner"></div>' +
+    '<div class="exec-status">Conectando ao workflow...</div>' +
+    '<div class="exec-steps">' +
+    '<div class="exec-step"><span class="dot run"></span> Iniciando execução...</div>' +
+    '<div class="exec-step"><span class="dot run"></span> Processando nodes...</div>' +
+    '<div class="exec-step"><span class="dot" style="opacity:0.3"></span> Aguardando resultado...</div>' +
+    '</div></div>';
+  footer.style.display = 'none';
+  modal.style.display = 'flex';
+}
+
+function updateExecModal(type, data) {
+  var title = document.getElementById('exec-title');
+  var body = document.getElementById('exec-body');
+  var footer = document.getElementById('exec-footer');
+  var html = '';
+  if (type === 'success') {
+    title.textContent = '[ CONCLUÍDO ] ' + (data.agente || '');
+    html += '<div class="exec-steps">';
+    html += '<div class="exec-step"><span class="dot ok"></span> Workflow iniciado</div>';
+    html += '<div class="exec-step"><span class="dot ok"></span> Nodes processados</div>';
+    html += '<div class="exec-step"><span class="dot ok"></span> Execução finalizada</div>';
+    html += '</div>';
+    html += '<div class="exec-result ok">✓ ' + (data.message || 'Executado com sucesso');
+    if (data.output) html += '<br><br><small>' + data.output + '</small>';
+    if (data.timestamp) html += '<br><small style="opacity:0.6">' + new Date(data.timestamp).toLocaleString('pt-BR') + '</small>';
+    html += '</div>';
+  } else if (type === 'error') {
+    title.textContent = '[ ERRO ] ' + (data.agente || '');
+    html += '<div class="exec-steps">';
+    html += '<div class="exec-step"><span class="dot ok"></span> Workflow iniciado</div>';
+    html += '<div class="exec-step"><span class="dot err"></span> Erro detectado</div>';
+    html += '</div>';
+    html += '<div class="exec-result err">✗ ' + (data.error || 'Erro desconhecido') + '</div>';
+  } else if (type === 'auto') {
+    title.textContent = '[ INFO ] ' + (data.agente ? data.agente.nome : '');
+    html += '<div class="exec-result" style="background:rgba(255,136,0,0.08);border-color:rgba(255,136,0,0.2);color:var(--orange)">';
+    html += '⚠ ' + (data.message || 'Agente automático');
+    html += '</div>';
+  } else if (type === 'timeout') {
+    title.textContent = '[ TIMEOUT ]';
+    html += '<div class="exec-steps">';
+    html += '<div class="exec-step"><span class="dot ok"></span> Workflow iniciado</div>';
+    html += '<div class="exec-step"><span class="dot run"></span> Pode estar em andamento...</div>';
+    html += '</div>';
+    html += '<div class="exec-result err">Tempo esgotado. O workflow pode ainda estar executando. Verifique em Atividades.</div>';
+  } else {
+    title.textContent = '[ INFO ]';
+    html += '<div class="exec-result ok">' + (data.message || JSON.stringify(data)) + '</div>';
+  }
+  body.innerHTML = html;
+  footer.style.display = 'flex';
+  footer.innerHTML = '<button class="btn btn-sm" onclick="closeExecModal()">[ FECHAR ]</button>';
+}
+
+function closeExecModal() {
+  document.getElementById('exec-modal').style.display = 'none';
+}
+
+// ========== FINANCIAL FUNCTIONS ==========
+function addReceita() {
+  var desc = document.getElementById('fin-desc').value;
+  var valor = document.getElementById('fin-valor').value;
+  var neg = document.getElementById('fin-neg').value;
+  var tipo = document.getElementById('fin-tipo').value;
+  var cat = document.getElementById('fin-cat').value;
+  var data = document.getElementById('fin-data').value;
+  if (!desc || !valor) return toast('Preencha descrição e valor', 'error');
+  api('add_receita', { descricao: desc, valor: valor, negocio: neg, tipo: tipo, categoria: cat, data: data }).then(function(res) {
+    if (res.success) {
+      toast('Receita adicionada!', 'success');
+      renderFinanceiro();
+    } else { toast('Erro ao adicionar', 'error'); }
+  });
+}
+
+function deleteReceita(id) {
+  if (!confirm('Remover esta receita?')) return;
+  api('delete_receita', { receita_id: id }).then(function(res) {
+    if (res.success) { toast('Receita removida', 'success'); renderFinanceiro(); }
+  });
+}
+
+// ========== HELPERS ==========
+function setHeader(title, sub) {
+  document.getElementById('page-title').textContent = title;
+  document.getElementById('page-subtitle').textContent = sub || '';
+}
+function setActions(html) { document.getElementById('header-actions-slot').innerHTML = html; }
+function setContent(html) { document.getElementById('content').innerHTML = html; }
+function showLoading() { setContent('<div class="loading"><div class="loading-dots"><span>.</span><span>.</span><span>.</span></div> Carregando dados...</div>'); }
+
+function kpiCard(label, value, change) {
+  return '<div class="kpi-card"><div class="kpi-label">' + label + '</div><div class="kpi-value">' + value + '</div><div class="kpi-change">' + (change||'') + '</div></div>';
+}
+
+function formatNum(n) {
+  return parseFloat(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function formatDate(d) {
+  if (!d) return '-';
+  var dt = new Date(d);
+  return dt.toLocaleDateString('pt-BR') + ' ' + dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+}
+
+function formatMarkdown(text) {
+  if (!text) return '';
+  text = text.replace(/\*\*(.+?)\*\*/g, '<span class="md-bold">$1</span>');
+  text = text.replace(/\n- /g, '<br>• ');
+  text = text.replace(/\n\d+\. /g, function(m) { return '<br>' + m.trim() + ' '; });
+  text = text.replace(/\n/g, '<br>');
+  return text;
+}
+
+function getTriggerColor(type) {
+  var colors = { form: '#00d4ff', webhook: '#00ff41', schedule: '#ffdd00', auto: '#ff8800', manual: '#a0a0a0' };
+  return colors[type] || '#a0a0a0';
+}
+function getTriggerLabel(type) {
+  var labels = { form: 'FORMULÁRIO', webhook: 'WEBHOOK', schedule: 'AGENDADO', auto: 'AUTOMÁTICO', manual: 'MANUAL' };
+  return labels[type] || type;
+}
+
+function getTriggerButton(a) {
+  if (a.triggerType === 'form') return '<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();triggerAgent(\''+a.id+'\')">[ ABRIR FORM ]</button>';
+  if (a.triggerType === 'schedule') return '<button class="btn btn-sm" onclick="event.stopPropagation();triggerAgent(\''+a.id+'\')"><span class="status-dot on"></span> AUTO</button>';
+  if (a.triggerType === 'auto') return '<button class="btn btn-sm" onclick="event.stopPropagation();triggerAgent(\''+a.id+'\')"><span class="status-dot on"></span> 24/7</button>';
+  if (a.triggerType === 'webhook') return '<button class="btn btn-sm btn-primary" onclick="event.stopPropagation();triggerAgent(\''+a.id+'\')">[ EXECUTAR ]</button>';
+  return '<button class="btn btn-sm" onclick="event.stopPropagation();triggerAgent(\''+a.id+'\')">[ ACIONAR ]</button>';
+}
+
+function buildNavNegocios(negocios) {
+  var nav = document.getElementById('nav-negocios');
+  var html = '';
+  negocios.forEach(function(n) {
+    var statusClass = n.status === 'ativo' ? 'on' : 'plan';
+    html += '<div class="nav-item" data-view="negocio" data-negocio="' + n.id + '" onclick="navigate(\'negocio\',{negocioId:\'' + n.id + '\'})">';
+    html += '<span class="nav-icon" style="color:' + n.cor + '">[' + n.sigla + ']</span> ' + n.nome;
+    html += '<span class="nav-badge ' + (n.status==='ativo'?'active':'') + '">' + (n.agentes||0) + '</span>';
+    html += '</div>';
+  });
+  nav.innerHTML = html;
+}
+
+function toast(msg, type) {
+  var el = document.createElement('div');
+  el.className = 'toast toast-' + (type || 'info');
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(function() { el.remove(); }, 3500);
+}
+
+function refreshAll() { renderOverview(); }
+function refreshNegocio() { renderNegocio(); }
+function refreshFinanceiro() { renderFinanceiro(); }
+
+// ========== MATRIX RAIN ==========
+function initMatrix() {
+  var canvas = document.getElementById('matrix');
+  var ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  var cols = Math.floor(canvas.width / 14);
+  var drops = [];
+  for (var i = 0; i < cols; i++) drops[i] = Math.random() * canvas.height / 14;
+  var chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%^&*()';
+  function draw() {
+    ctx.fillStyle = 'rgba(10, 10, 10, 0.05)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = '14px monospace';
+    for (var i = 0; i < drops.length; i++) {
+      var char = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(char, i * 14, drops[i] * 14);
+      if (drops[i] * 14 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  setInterval(draw, 50);
+  window.addEventListener('resize', function() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+}
+
+// ========== MELHORIAS ==========
+function updateMelhoriasBadge() {
+  api('get_melhorias', { status: 'pendente' }).then(function(data) {
+    var badge = document.getElementById('melhorias-badge');
+    if (badge) badge.textContent = data.total || 0;
+  }).catch(function(){});
+}
+
+function renderMelhorias() {
+  setHeader('MELHORIAS', 'Sugestões e feedback para os agentes');
+  setActions('<button class="btn btn-primary btn-sm" onclick="renderMelhorias()">[ REFRESH ]</button>');
+  showLoading();
+  api('get_melhorias').then(function(data) {
+    var mel = data.melhorias || [];
+    var pendente = mel.filter(function(m){return m.status==='pendente'}).length;
+    var andamento = mel.filter(function(m){return m.status==='em_andamento'}).length;
+    var concluido = mel.filter(function(m){return m.status==='concluido'}).length;
+    var html = '';
+    html += '<div class="kpi-grid">';
+    html += kpiCard('Pendentes', pendente, 'aguardando');
+    html += kpiCard('Em Andamento', andamento, 'em progresso');
+    html += kpiCard('Concluidas', concluido, 'finalizadas');
+    html += kpiCard('Total', mel.length, 'registros');
+    html += '</div>';
+
+    html += '<div class="card" style="margin-bottom:20px"><div class="card-header"><div class="card-title">NOVA MELHORIA</div></div><div class="card-body">';
+    html += '<div class="fin-form">';
+    html += '<div class="form-group"><label class="form-label">Texto</label><input id="mel-texto" placeholder="Descreva a melhoria"></div>';
+    html += '<div class="form-group"><label class="form-label">Agente</label><select id="mel-agente"><option value="">Geral</option>';
+    var AGENTES_LOCAL = [{"id": "ag01", "numero": "01", "nome": "Criação e agendamento de conteúdo", "negocio": "agencia", "workflows": 2, "triggerType": "manual", "workflowId": "Saun6jAtrHcJcFHg", "gif": "https://media.giphy.com/media/Nzz86dByLtYTS/giphy.gif", "cor": "#e040fb", "status": "ativo", "descricao": "Scraping de redes sociais, curadoria e publicação automática no Instagram", "beneficios": "Economia de 8h/semana em criação de conteúdo", "links": [{"label": "Scraping", "url": "https://n8n.eltonmiranda.com.br/workflow/Saun6jAtrHcJcFHg", "icon": "n8n", "type": "workflow"}, {"label": "Aprovação", "url": "https://n8n.eltonmiranda.com.br/workflow/WbdroD1ZMB7zlZ1f", "icon": "n8n", "type": "workflow"}, {"label": "Painel IA Conteúdo", "url": "https://www.notion.so/eltonmirandaads/IA-Criador-e-Agendamento-de-Conte-do-2ef47853b60c80f28301f483d09d953c", "icon": "notion", "type": "notion"}, {"label": "Notion Perfis", "url": "https://notion.so/2ef47853b60c81ed87bfc59201e104c2", "icon": "notion", "type": "notion"}, {"label": "Melhores Conteúdos", "url": "https://notion.so/2ef47853b60c80359666f65ffa340259", "icon": "notion", "type": "notion"}, {"label": "Aprovação Conteúdo", "url": "https://notion.so/2ef47853b60c81ec86d8c0f6755e6246", "icon": "notion", "type": "notion"}, {"label": "Drive Fotos", "url": "https://drive.google.com/drive/folders/1TFyIAtDOp3cMaZPKGFpoHq_7GAbLp2t9", "icon": "drive", "type": "drive"}], "paidApis": [{"name": "RapidAPI (IG/TikTok/YT)", "billing": "pay-per-use"}, {"name": "KIE.AI", "billing": "pay-per-use"}, {"name": "OpenAI GPT", "billing": "pay-per-use"}]}, {"id": "ag02", "numero": "02", "nome": "Criação de landing pages", "negocio": "agencia", "workflows": 3, "triggerType": "manual", "workflowId": "yVgMQ40eqZBffZzL", "gif": "https://media.giphy.com/media/oytiGBSlC7zAQ/giphy.gif", "cor": "#00e5ff", "status": "ativo", "descricao": "Gera landing pages no WordPress/Elementor a partir de briefings", "beneficios": "LP pronta em minutos ao invés de horas", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/yVgMQ40eqZBffZzL", "icon": "n8n", "type": "workflow"}, {"label": "Notion Clientes", "url": "https://notion.so/30547853b60c805daa50e10b41549975", "icon": "notion", "type": "notion"}, {"label": "Sheet Briefing", "url": "https://docs.google.com/spreadsheets/d/14rxeqxwyce1HDaZ1PViDZZRgIfP2-mjirwth9NKo2bA", "icon": "sheet", "type": "sheet"}, {"label": "Drive Nichos", "url": "https://drive.google.com/drive/folders/15JegHh4sXXbxzJBgP64q8mbdTNM0pGjv", "icon": "drive", "type": "drive"}], "paidApis": [{"name": "OpenAI GPT Vision", "billing": "pay-per-use"}]}, {"id": "ag03", "numero": "03", "nome": "Contabilidade e gestão financeira", "negocio": "agencia", "workflows": 1, "triggerType": "schedule", "workflowId": "hsSCo20ZAcnjOSxJ", "gif": "https://media.giphy.com/media/m32zTHRBlr8WY/giphy.gif", "cor": "#76ff03", "status": "ativo", "descricao": "Controle financeiro automatizado da agência", "beneficios": "Visão clara de receitas e despesas", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/hsSCo20ZAcnjOSxJ", "icon": "n8n", "type": "workflow"}, {"label": "Drive Extratos", "url": "https://drive.google.com/drive/folders/1nCMA1pUZc_wKwEs98b08jjyd8JwpwNp9", "icon": "drive", "type": "drive"}, {"label": "Drive Financeiro", "url": "https://drive.google.com/drive/folders/1GtOp7mlVfMA5_HHoWuHkcGFusdcKl0Vi", "icon": "drive", "type": "drive"}], "paidApis": []}, {"id": "ag04", "numero": "04", "nome": "Prospecção orgânica", "negocio": "agencia", "workflows": 2, "triggerType": "schedule", "workflowId": "jkSTP0QMS10YUkeR", "gif": "https://media.giphy.com/media/tliXLSkzfq2C4/giphy.gif", "cor": "#ffab40", "status": "ativo", "descricao": "Busca leads no Google e envia mensagens via WhatsApp", "beneficios": "50+ leads qualificados por dia sem esforço manual", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/jkSTP0QMS10YUkeR", "icon": "n8n", "type": "workflow"}, {"label": "Notion Leads", "url": "https://notion.so/2d647853b60c81769f31d5d8437c1a5e", "icon": "notion", "type": "notion"}, {"label": "Notion Locais", "url": "https://notion.so/2d647853b60c81e9863bde0a8b09f76c", "icon": "notion", "type": "notion"}, {"label": "Notion Nichos", "url": "https://notion.so/2d647853b60c81fe9907e105cb630bc7", "icon": "notion", "type": "notion"}], "paidApis": [{"name": "Serper", "billing": "pay-per-use"}, {"name": "Apify", "billing": "pay-per-use"}]}, {"id": "ag05", "numero": "05", "nome": "Criação de copy", "negocio": "agencia", "workflows": 1, "triggerType": "form", "workflowId": "j1rgQNaqrCh1Yblj", "formUrl": "https://n8n.eltonmiranda.com.br/form/b2116fcf-0c54-441c-aa5d-0f3244423119", "gif": "https://media.giphy.com/media/OU6tgBi0YJ4HK/giphy.gif", "cor": "#ffd740", "status": "ativo", "descricao": "Gera copys profissionais para LPs e anúncios", "beneficios": "Copy otimizada em segundos com compliance", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/j1rgQNaqrCh1Yblj", "icon": "n8n", "type": "workflow"}, {"label": "Sheet Memória", "url": "https://docs.google.com/spreadsheets/d/1aNAIizwGC5flQWpYMl8TCZsNjvQIBQfg6sXoiPy57So", "icon": "sheet", "type": "sheet"}, {"label": "Sheet Briefing", "url": "https://docs.google.com/spreadsheets/d/14rxeqxwyce1HDaZ1PViDZZRgIfP2-mjirwth9NKo2bA", "icon": "sheet", "type": "sheet"}], "paidApis": [{"name": "OpenAI GPT-5.2", "billing": "pay-per-use"}]}, {"id": "ag06", "numero": "06", "nome": "Criador de criativos para Meta Ads", "negocio": "agencia", "workflows": 1, "triggerType": "manual", "workflowId": "jqCt4gYPDeUalCS1", "gif": "https://media.giphy.com/media/puNw5dA8Vm1NrA2boJ/giphy.gif", "cor": "#ff4081", "status": "ativo", "descricao": "Gera criativos visuais (imagem e vídeo) para campanhas de ads", "beneficios": "Criativos prontos para campanha em 1 clique", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/jqCt4gYPDeUalCS1", "icon": "n8n", "type": "workflow"}, {"label": "Notion Criativos", "url": "https://notion.so/31947853b60c81dea148fe2b9a021740", "icon": "notion", "type": "notion"}, {"label": "Drive Refs", "url": "https://drive.google.com/drive/folders/1IwYUcZyRX07pWOmm6fDfnxIwdpW57He6", "icon": "drive", "type": "drive"}, {"label": "Drive Fotos", "url": "https://drive.google.com/drive/folders/1TFyIAtDOp3cMaZPKGFpoHq_7GAbLp2t9", "icon": "drive", "type": "drive"}], "paidApis": [{"name": "KIE.AI Nano Banana", "billing": "pay-per-use"}, {"name": "Google Veo 3.1", "billing": "pay-per-use"}, {"name": "OpenAI GPT", "billing": "pay-per-use"}]}, {"id": "ag07", "numero": "07", "nome": "Atendimento humanizado", "desativado": true, "negocio": "agencia", "workflows": 4, "triggerType": "auto", "workflowId": "fWcR2GHvVzfKBLS1", "gif": "https://media.giphy.com/media/T7Qx28nEdo9NK/giphy.gif", "cor": "#448aff", "status": "ativo", "descricao": "Bot inteligente que responde clientes via WhatsApp", "beneficios": "Atendimento 24/7 com qualidade humana", "links": [{"label": "Editor Bot", "url": "https://n8n.eltonmiranda.com.br/workflow/fWcR2GHvVzfKBLS1", "icon": "n8n", "type": "workflow"}, {"label": "Bot Takeover", "url": "https://n8n.eltonmiranda.com.br/workflow/jqdGHhd0vPEFnlqR", "icon": "n8n", "type": "workflow"}, {"label": "Editor Chat API", "url": "https://n8n.eltonmiranda.com.br/workflow/tgrOhmGMkC3hHXFZ", "icon": "n8n", "type": "workflow"}, {"label": "Chat Painel", "url": "https://n8n.eltonmiranda.com.br/webhook/chat-painel", "icon": "dashboard", "type": "dashboard"}, {"label": "Leadzy Painel", "url": "https://n8n.eltonmiranda.com.br/webhook/leadzy-painel", "icon": "dashboard", "type": "dashboard"}, {"label": "Notion Configs", "url": "https://notion.so/2e347853b60c8044a305f64ffa2f825d", "icon": "notion", "type": "notion"}, {"label": "Notion Histórico", "url": "https://notion.so/2e347853b60c809e8c8fdf407ffd34f1", "icon": "notion", "type": "notion"}], "paidApis": [{"name": "OpenAI GPT-5 + Whisper", "billing": "pay-per-use"}, {"name": "ElevenLabs TTS", "billing": "monthly"}, {"name": "Abacus.AI", "billing": "monthly"}]}, {"id": "ag08", "numero": "08", "nome": "Notificações da agência", "negocio": "agencia", "workflows": 2, "triggerType": "schedule", "workflowId": "j5ni8gQqOwwAl4Xw", "gif": "https://media.giphy.com/media/mhcdZNxRp9e5oZM87O/giphy.gif", "cor": "#ff6e40", "status": "ativo", "descricao": "Alertas automáticos sobre projetos e prazos", "beneficios": "Nenhum prazo perdido, visibilidade total", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/j5ni8gQqOwwAl4Xw", "icon": "n8n", "type": "workflow"}, {"label": "Criar Pasta Cliente", "url": "https://n8n.eltonmiranda.com.br/workflow/V6hj5Ls08o9tnvO7", "icon": "n8n", "type": "workflow"}, {"label": "Notion Projetos", "url": "https://notion.so/1c4b8d43be7542cfbb0998560d2b57a3", "icon": "notion", "type": "notion"}, {"label": "Notion WebDesigner", "url": "https://notion.so/20147853b60c8047a729d6c3545a3b31", "icon": "notion", "type": "notion"}, {"label": "Notion Copywriter", "url": "https://notion.so/20147853b60c819b8612f31ae553b0cc", "icon": "notion", "type": "notion"}], "paidApis": []}, {"id": "ag09", "numero": "09", "nome": "Processo de follow-up", "negocio": "agencia", "workflows": 2, "triggerType": "form", "workflowId": "YMWjpfHXl7db5AMb", "formUrl": "https://n8n.eltonmiranda.com.br/form/370b05b5-cdec-4d85-9673-a6994d902171", "schedulerId": "WKlCz2f1UXvPPCnE", "gif": "https://media.giphy.com/media/KG3V9GaVHZLpPvLoCu/giphy.gif", "cor": "#69f0ae", "status": "ativo", "descricao": "Follow-up automático com leads em múltiplas fases", "beneficios": "Taxa de conversão 3x maior com follow-up consistente", "links": [{"label": "Editor Trigger", "url": "https://n8n.eltonmiranda.com.br/workflow/YMWjpfHXl7db5AMb", "icon": "n8n", "type": "workflow"}, {"label": "Editor Scheduler", "url": "https://n8n.eltonmiranda.com.br/workflow/WKlCz2f1UXvPPCnE", "icon": "n8n", "type": "workflow"}, {"label": "Form Follow-up", "url": "https://n8n.eltonmiranda.com.br/form/370b05b5-cdec-4d85-9673-a6994d902171", "icon": "form", "type": "form"}, {"label": "Notion Follow-ups", "url": "https://notion.so/31c47853b60c81b78710c173113c41dd", "icon": "notion", "type": "notion"}], "paidApis": []}, {"id": "ag10", "numero": "10", "nome": "Meta Ads", "negocio": "agencia", "workflows": 3, "triggerType": "form", "workflowId": "HrVewoLYsHu3fxFb", "formUrl": "https://n8n.eltonmiranda.com.br/form/951e5c7b-f351-44bd-a3d3-14456ff9af74", "dashboardUrl": "https://n8n.eltonmiranda.com.br/webhook/meta-dashboard", "gif": "https://media.giphy.com/media/aDS8SjVtS3Mwo/giphy.gif", "cor": "#536dfe", "status": "ativo", "descricao": "Cria campanhas Meta Ads com 1 clique + dashboard", "beneficios": "Campanha completa em 2 minutos", "links": [{"label": "Editor Campanha", "url": "https://n8n.eltonmiranda.com.br/workflow/HrVewoLYsHu3fxFb", "icon": "n8n", "type": "workflow"}, {"label": "Editor API", "url": "https://n8n.eltonmiranda.com.br/workflow/rnmFUaIGRCS9znr6", "icon": "n8n", "type": "workflow"}, {"label": "Editor Painel", "url": "https://n8n.eltonmiranda.com.br/workflow/15kzuIIn9Xs5yGMd", "icon": "n8n", "type": "workflow"}, {"label": "Dashboard", "url": "https://n8n.eltonmiranda.com.br/webhook/meta-dashboard", "icon": "dashboard", "type": "dashboard"}, {"label": "Meta Ads Manager", "url": "https://business.facebook.com/adsmanager/manage/campaigns?act=1030098007452004", "icon": "dashboard", "type": "dashboard"}], "paidApis": [{"name": "Meta Ads API", "billing": "ad-spend"}, {"name": "OpenAI GPT", "billing": "pay-per-use"}]}, {"id": "ag11", "numero": "11", "nome": "Funil de infoproduto", "negocio": "infoprodutos", "workflows": 7, "triggerType": "form", "workflowId": "XpSjudVVqfbkNRkB", "formUrl": "https://n8n.eltonmiranda.com.br/form/21ef5930-da6f-4ad6-9316-89efc7629d1c", "painelUrl": "https://n8n.eltonmiranda.com.br/webhook/funil-lt-painel", "gif": "https://media.giphy.com/media/TXSxuSHx9i6TNeBSry/giphy.gif", "cor": "#ea80fc", "status": "ativo", "descricao": "Funil completo: pesquisa, oferta, criação e divulgação", "beneficios": "Infoproduto do zero ao lançamento automatizado", "links": [{"label": "Orquestrador", "url": "https://n8n.eltonmiranda.com.br/workflow/XpSjudVVqfbkNRkB", "icon": "n8n", "type": "workflow"}, {"label": "Etapa 01", "url": "https://n8n.eltonmiranda.com.br/workflow/aXzard0hpbipUUgM", "icon": "n8n", "type": "workflow"}, {"label": "Etapa 02", "url": "https://n8n.eltonmiranda.com.br/workflow/3WChVrB6evWQSFjo", "icon": "n8n", "type": "workflow"}, {"label": "Etapa 03", "url": "https://n8n.eltonmiranda.com.br/workflow/xaqmFjG0xnv5voAG", "icon": "n8n", "type": "workflow"}, {"label": "Etapa 04", "url": "https://n8n.eltonmiranda.com.br/workflow/bg51y2yXGIdoIH8F", "icon": "n8n", "type": "workflow"}, {"label": "Painel API", "url": "https://n8n.eltonmiranda.com.br/workflow/mrNsLb4j5ipnovfU", "icon": "n8n", "type": "workflow"}, {"label": "Painel", "url": "https://n8n.eltonmiranda.com.br/webhook/funil-lt-painel", "icon": "dashboard", "type": "dashboard"}, {"label": "Notion Projetos", "url": "https://notion.so/31f47853b60c8184a179c13b9af89abf", "icon": "notion", "type": "notion"}], "paidApis": [{"name": "OpenAI GPT-4o", "billing": "pay-per-use"}, {"name": "Serper", "billing": "pay-per-use"}]}, {"id": "ag12", "numero": "12", "nome": "Portfólio automático", "negocio": "agencia", "workflows": 1, "triggerType": "schedule", "workflowId": "18jEepJQ7q2y9emw", "gif": "https://media.giphy.com/media/3o7TKMt1VVNkHV2PaE/giphy.gif", "cor": "#7c4dff", "status": "ativo", "descricao": "Cria posts no WordPress com screenshots e títulos IA a partir de links no Notion", "beneficios": "Portfolio atualizado automaticamente sem esforco manual", "links": [{"label": "Editor n8n", "url": "https://n8n.eltonmiranda.com.br/workflow/18jEepJQ7q2y9emw", "icon": "n8n", "type": "workflow"}, {"label": "Notion Projetos", "url": "https://notion.so/1c4b8d43be7542cfbb0998560d2b57a3", "icon": "notion", "type": "notion"}, {"label": "Portfolio Site", "url": "https://lps.eltonmiranda.com.br/", "icon": "dashboard", "type": "dashboard"}], "paidApis": [{"name": "OpenAI GPT-4o-mini", "billing": "pay-per-use"}, {"name": "ScreenshotOne", "billing": "pay-per-use"}]}];
+    AGENTES_LOCAL.forEach(function(a){ html += '<option value="' + a.id + '">' + a.numero + ' - ' + a.nome + '</option>'; });
+    html += '</select></div>';
+    html += '<div class="form-group"><label class="form-label">Prioridade</label><select id="mel-prio"><option value="baixa">Baixa</option><option value="media" selected>Media</option><option value="alta">Alta</option></select></div>';
+    html += '<div class="form-group" style="justify-content:flex-end"><button class="btn btn-primary" onclick="addMelhoria()">+ ADICIONAR</button></div>';
+    html += '</div></div></div>';
+
+    html += '<div class="card"><div class="card-header"><div class="card-title">LISTA DE MELHORIAS</div></div><div class="card-body">';
+    if (mel.length === 0) {
+      html += '<div class="empty">Nenhuma melhoria cadastrada</div>';
+    } else {
+      mel.sort(function(a,b){ var p={alta:0,media:1,baixa:2}; return (p[a.prioridade]||1)-(p[b.prioridade]||1); });
+      mel.forEach(function(m) {
+        html += '<div class="melhoria-card prio-' + (m.prioridade||'media') + '">';
+        html += '<div class="melhoria-header">';
+        html += '<div><span class="status-badge status-' + m.status + '">' + m.status + '</span>';
+        if (m.agente_id) { var ag = AGENTES_LOCAL.find(function(a){return a.id===m.agente_id}); html += ' <span style="font-size:10px;color:var(--text2)">' + (ag ? ag.nome : m.agente_id) + '</span>'; }
+        html += '</div>';
+        html += '<div class="melhoria-actions">';
+        if (m.status === 'pendente') html += '<button class="btn btn-sm" onclick="updateMelhoria(\'' + m.id + '\','+ "'em_andamento'" +')">Iniciar</button>';
+        if (m.status === 'em_andamento') html += '<button class="btn btn-sm btn-primary" onclick="updateMelhoria(\'' + m.id + '\','+ "'concluido'" +')">Concluir</button>';
+        html += ' <button class="btn btn-sm btn-danger" onclick="deleteMelhoria(\'' + m.id + '\')">x</button>';
+        html += '</div></div>';
+        html += '<div class="melhoria-texto">' + (m.texto||'') + '</div>';
+        html += '<div style="font-size:9px;color:var(--text2)">' + formatDate(m.criadoEm) + '</div>';
+        html += '</div>';
+      });
+    }
+    html += '</div></div>';
+    setContent(html);
+  });
+}
+
+function addMelhoria() {
+  var texto = document.getElementById('mel-texto').value;
+  if (!texto) return toast('Preencha o texto', 'error');
+  var agenteId = document.getElementById('mel-agente').value;
+  var prio = document.getElementById('mel-prio').value;
+  api('add_melhoria', { texto: texto, agente_id: agenteId, prioridade: prio }).then(function(res) {
+    if (res.success) { toast('Melhoria adicionada!', 'success'); renderMelhorias(); }
+    else { toast('Erro ao adicionar', 'error'); }
+  });
+}
+
+function updateMelhoria(id, status) {
+  api('update_melhoria', { melhoria_id: id, status: status }).then(function(res) {
+    if (res.success) { toast('Melhoria atualizada!', 'success'); renderMelhorias(); }
+  });
+}
+
+function deleteMelhoria(id) {
+  if (!confirm('Remover esta melhoria?')) return;
+  api('delete_melhoria', { melhoria_id: id }).then(function(res) {
+    if (res.success) { toast('Melhoria removida', 'success'); renderMelhorias(); }
+  });
+}
+
+function openMelhoriaModal(agenteId, negocio, nome) {
+  var ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'melhoria-modal';
+  ov.onclick = function(e) { if (e.target === ov) closeMelhoriaModal(); };
+  ov.innerHTML = '<div class="modal-box">' +
+    '<div class="modal-title">MELHORIA - ' + nome + '</div>' +
+    '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Descrição</label><textarea id="modal-mel-texto" rows="3" style="width:100%" placeholder="Descreva a melhoria ou sugestão"></textarea></div>' +
+    '<div class="form-group" style="margin-bottom:16px"><label class="form-label">Prioridade</label><select id="modal-mel-prio" style="width:100%"><option value="baixa">Baixa</option><option value="media" selected>Media</option><option value="alta">Alta</option></select></div>' +
+    '<div style="display:flex;gap:8px;justify-content:flex-end">' +
+    '<button class="btn btn-sm" onclick="closeMelhoriaModal()">CANCELAR</button>' +
+    '<button class="btn btn-sm btn-primary" onclick="addMelhoriaFromModal(\'' + agenteId + '\',\'' + negocio + '\')">SALVAR</button>' +
+    '</div></div>';
+  document.body.appendChild(ov);
+}
+
+function closeMelhoriaModal() {
+  var m = document.getElementById('melhoria-modal');
+  if (m) m.remove();
+}
+
+function addMelhoriaFromModal(agenteId, negocio) {
+  var texto = document.getElementById('modal-mel-texto').value;
+  if (!texto) return toast('Preencha o texto', 'error');
+  var prio = document.getElementById('modal-mel-prio').value;
+  api('add_melhoria', { texto: texto, agente_id: agenteId, negocio: negocio, prioridade: prio }).then(function(res) {
+    if (res.success) { toast('Melhoria adicionada!', 'success'); closeMelhoriaModal(); updateMelhoriasBadge(); }
+    else { toast('Erro ao adicionar', 'error'); }
+  });
+}
+
+// ========== RENDER: FERRAMENTAS EXTERNAS ==========
+var BUILTIN_TOOLS = [
+  { nome: 'Evolution API Manager', desc: 'Gerenciamento de instancias WhatsApp Business, conexoes e webhooks', url: 'https://whatsapp.eltonmiranda.com.br/manager', icone: 'WA', cor: '#25D366' },
+  { nome: 'Webshare Proxy', desc: 'Dashboard de proxies para scraping e automações', url: 'https://dashboard.webshare.io/dashboard', icone: 'WS', cor: '#6366f1' },
+  { nome: 'Chat Painel', desc: 'Painel de conversas WhatsApp do bot de atendimento', url: 'https://n8n.eltonmiranda.com.br/webhook/chat-painel', icone: 'CP', cor: '#448aff' },
+  { nome: 'Leadzy Painel', desc: 'Gerenciamento de scripts de WhatsApp para vendas', url: 'https://n8n.eltonmiranda.com.br/webhook/leadzy-painel', icone: 'LZ', cor: '#00bfa5' },
+  { nome: 'Meta Ads Dashboard', desc: 'Dashboard de campanhas e métricas de anúncios Meta', url: 'https://n8n.eltonmiranda.com.br/webhook/meta-dashboard', icone: 'MA', cor: '#536dfe' },
+  { nome: 'Funil LT Painel', desc: 'Painel de acompanhamento de projetos de infoprodutos', url: 'https://n8n.eltonmiranda.com.br/webhook/funil-lt-painel', icone: 'FT', cor: '#ea80fc' },
+  { nome: 'Follow-up Form', desc: 'Formulário para cadastrar novos follow-ups de leads', url: 'https://n8n.eltonmiranda.com.br/form/370b05b5-cdec-4d85-9673-a6994d902171', icone: 'FU', cor: '#69f0ae' },
+  { nome: 'n8n Editor', desc: 'Editor principal de workflows de automação', url: 'https://n8n.eltonmiranda.com.br', icone: 'n8', cor: '#00ff41' },
+  { nome: 'IFTTT Applets', desc: 'Automações e integrações entre serviços (Alexa, Google, etc)', url: 'https://ifttt.com/applets/', icone: 'IF', cor: '#000000' },
+  { nome: 'Voice Monkey', desc: 'Controle de Alexa via webhooks e comandos de voz personalizados', url: 'https://console.voicemonkey.io/', icone: 'VM', cor: '#4CAF50' },
+  { nome: 'Pipeboard Pricing', desc: 'Planos e preços do Pipeboard (integração de dados e pipelines)', url: 'https://pipeboard.co/pricing', icone: 'PB', cor: '#8b5cf6' },
+  { nome: 'Meu Número Virtual', desc: 'Números virtuais para verificação por SMS e recebimento de códigos', url: 'https://meunumerovirtual.com/', icone: 'MV', cor: '#f59e0b' },
+  { nome: 'Webshare Dashboard', desc: 'Dashboard principal da Webshare para gerenciar proxies', url: 'https://dashboard.webshare.io/', icone: 'WD', cor: '#10b981' }
+];
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function(c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+
+function renderFerramentas() {
+  setHeader('FERRAMENTAS EXTERNAS', 'Serviços e plataformas externas');
+  setActions('<button class="btn btn-sm btn-primary" onclick="openToolModal()">[+] NOVA FERRAMENTA</button>');
+  setContent('<div class="ferramentas-grid" id="ferramentas-grid"><div style="color:var(--text2);padding:20px">Carregando...</div></div>');
+  api('list_tools', {}).then(function(res) {
+    var custom = (res && res.tools) || [];
+    renderFerramentasGrid(custom);
+  }).catch(function() {
+    renderFerramentasGrid([]);
+  });
+}
+
+function renderFerramentasGrid(customTools) {
+  var allHtml = '<div class="ferramentas-grid">';
+  // Built-in tools
+  BUILTIN_TOOLS.forEach(function(f) {
+    allHtml += '<a href="' + escHtml(f.url) + '" target="_blank" rel="noopener noreferrer" class="ferramenta-card">';
+    allHtml += '<div class="ferramenta-icon" style="background:' + f.cor + '18;color:' + f.cor + ';border:1px solid ' + f.cor + '30">' + escHtml(f.icone) + '</div>';
+    allHtml += '<div class="ferramenta-nome">' + escHtml(f.nome) + '</div>';
+    allHtml += '<div class="ferramenta-desc">' + escHtml(f.desc) + '</div>';
+    allHtml += '<div class="ferramenta-url">' + escHtml(f.url) + '</div>';
+    allHtml += '</a>';
+  });
+  // Custom tools
+  customTools.forEach(function(f) {
+    var cor = f.cor || '#00d4ff';
+    var desc = f.descricao || '';
+    allHtml += '<div class="ferramenta-card custom" onclick="openToolUrl(\'' + escHtml(f.url) + '\', event)">';
+    allHtml += '<div class="ferramenta-badge-custom">CUSTOM</div>';
+    allHtml += '<div class="ferramenta-actions">';
+    allHtml += '<button class="ferramenta-act-btn" title="Editar" onclick="event.stopPropagation();openToolModal(\'' + f.id + '\')">&#9998;</button>';
+    allHtml += '<button class="ferramenta-act-btn danger" title="Remover" onclick="event.stopPropagation();removeTool(\'' + f.id + '\', \'' + escHtml(f.nome).replace(/'/g,"&#39;") + '\')">&times;</button>';
+    allHtml += '</div>';
+    allHtml += '<div class="ferramenta-icon" style="background:' + cor + '18;color:' + cor + ';border:1px solid ' + cor + '30">' + escHtml(f.icone || '??') + '</div>';
+    allHtml += '<div class="ferramenta-nome">' + escHtml(f.nome) + '</div>';
+    allHtml += '<div class="ferramenta-desc">' + escHtml(desc) + '</div>';
+    allHtml += '<div class="ferramenta-url">' + escHtml(f.url) + '</div>';
+    allHtml += '</div>';
+  });
+  allHtml += '</div>';
+  // Store custom tools for edit lookup
+  window._customToolsCache = customTools;
+  setContent(allHtml);
+}
+
+function openToolUrl(url, ev) {
+  if (ev && (ev.target.closest && ev.target.closest('.ferramenta-act-btn'))) return;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function openToolModal(toolId) {
+  var existing = null;
+  if (toolId && window._customToolsCache) {
+    existing = window._customToolsCache.find(function(t) { return t.id === toolId; });
+  }
+  var isEdit = !!existing;
+  var ov = document.createElement('div');
+  ov.className = 'modal-overlay';
+  ov.id = 'tool-modal';
+  ov.onclick = function(e) { if (e.target === ov) ov.remove(); };
+  var html = '<div class="modal-box">';
+  html += '<div class="modal-title">' + (isEdit ? 'EDITAR FERRAMENTA' : 'NOVA FERRAMENTA') + '</div>';
+  html += '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Nome *</label><input type="text" id="tool-nome" style="width:100%" placeholder="Ex: Pipeboard" value="' + escHtml(existing ? existing.nome : '') + '"></div>';
+  html += '<div class="form-group" style="margin-bottom:12px"><label class="form-label">URL *</label><input type="text" id="tool-url" style="width:100%" placeholder="https://..." value="' + escHtml(existing ? existing.url : '') + '"></div>';
+  html += '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Icone (2-3 letras)</label><input type="text" id="tool-icone" style="width:100%" maxlength="3" placeholder="PB" value="' + escHtml(existing ? existing.icone : '') + '"></div>';
+  html += '<div class="form-group" style="margin-bottom:12px"><label class="form-label">Cor (hex)</label><input type="text" id="tool-cor" style="width:100%" placeholder="#00d4ff" value="' + escHtml(existing ? (existing.cor || '#00d4ff') : '#00d4ff') + '"></div>';
+  html += '<div class="form-group" style="margin-bottom:16px"><label class="form-label">Descrição</label><input type="text" id="tool-desc" style="width:100%" placeholder="Descrição opcional" value="' + escHtml(existing ? (existing.descricao || '') : '') + '"></div>';
+  html += '<div style="display:flex;gap:8px;justify-content:flex-end">';
+  html += '<button class="btn btn-sm" onclick="document.getElementById(\'tool-modal\').remove()">CANCELAR</button>';
+  html += '<button class="btn btn-sm btn-primary" onclick="saveToolModal(' + (isEdit ? '\'' + toolId + '\'' : 'null') + ')">SALVAR</button>';
+  html += '</div></div>';
+  ov.innerHTML = html;
+  document.body.appendChild(ov);
+  setTimeout(function() { var n = document.getElementById('tool-nome'); if (n) n.focus(); }, 50);
+}
+
+function saveToolModal(toolId) {
+  var nome = (document.getElementById('tool-nome').value || '').trim();
+  var url = (document.getElementById('tool-url').value || '').trim();
+  var icone = (document.getElementById('tool-icone').value || '').trim();
+  var cor = (document.getElementById('tool-cor').value || '').trim() || '#00d4ff';
+  var desc = (document.getElementById('tool-desc').value || '').trim();
+  if (!nome || !url) { toast('Nome e URL sao obrigatorios', 'error'); return; }
+  if (!/^https?:\/\//i.test(url)) { toast('URL deve comecar com http:// ou https://', 'error'); return; }
+  var payload = { nome: nome, url: url, icone: icone, cor: cor, descricao: desc };
+  var action, body;
+  if (toolId) { action = 'update_tool'; body = Object.assign({ tool_id: toolId }, payload); }
+  else { action = 'add_tool'; body = payload; }
+  api(action, body).then(function(res) {
+    if (res && res.success) {
+      toast(toolId ? 'Ferramenta atualizada' : 'Ferramenta adicionada', 'success');
+      var m = document.getElementById('tool-modal'); if (m) m.remove();
+      renderFerramentas();
+    } else {
+      toast((res && res.error) || 'Erro ao salvar', 'error');
+    }
+  }).catch(function() { toast('Erro de conexao', 'error'); });
+}
+
+function removeTool(toolId, nome) {
+  if (!confirm('Remover a ferramenta "' + nome + '"?')) return;
+  api('remove_tool', { tool_id: toolId }).then(function(res) {
+    if (res && res.success) {
+      toast('Ferramenta removida', 'success');
+      renderFerramentas();
+    } else {
+      toast((res && res.error) || 'Erro ao remover', 'error');
+    }
+  }).catch(function() { toast('Erro de conexao', 'error'); });
+}
+
+// ========== VOICE ==========
+var voiceActive = false;
+var voiceTimeout = null;
+
+function showVoiceModal(state, data) {
+  var modal = document.getElementById('voice-modal');
+  var box = document.getElementById('voice-box');
+  var html = '';
+  if (state === 'listening') {
+    html += '<div class="voice-icon">&#127908;</div>';
+    html += '<div class="voice-status" style="color:var(--green)">OUVINDO...</div>';
+    html += '<div class="voice-sub">Fale um comando</div>';
+    html += '<div class="voice-bars"><span></span><span></span><span></span><span></span><span></span></div>';
+    html += '<div class="voice-examples">';
+    html += '<b>Exemplos:</b><br>';
+    html += '• "Aciona o agente de contabilidade e gestão financeira"<br>';
+    html += '• "Abre as atividades, por favor"<br>';
+    html += '• "Roda o agente de prospecção"<br>';
+    html += '• "Me mostra o financeiro" / "Vai pro overview"';
+    html += '</div>';
+  } else if (state === 'success') {
+    html += '<div class="voice-icon" style="filter:none">&#9989;</div>';
+    html += '<div class="voice-status" style="color:var(--green)">' + (data.title || 'COMANDO EXECUTADO') + '</div>';
+    html += '<div class="voice-transcript">"' + (data.transcript || '') + '"</div>';
+    html += '<div class="voice-action">' + (data.action || '') + '</div>';
+  } else if (state === 'error') {
+    html += '<div class="voice-icon" style="filter:none">&#10060;</div>';
+    html += '<div class="voice-status" style="color:var(--red)">NÃO RECONHECIDO</div>';
+    html += '<div class="voice-transcript">"' + (data.transcript || '') + '"</div>';
+    html += '<div class="voice-action err">' + (data.message || 'Comando não encontrado') + '</div>';
+    html += '<div class="voice-examples">';
+    html += '<b>Tente algo como:</b><br>';
+    html += '• "Aciona o agente de prospecção, por favor"<br>';
+    html += '• "Abre o financeiro" ou "Mostra as atividades"<br>';
+    html += '• "Roda o agente 3" ou "Vai pro overview"';
+    html += '</div>';
+  } else if (state === 'mic_error') {
+    html += '<div class="voice-icon" style="filter:none">&#128263;</div>';
+    html += '<div class="voice-status" style="color:var(--red)">ERRO NO MICROFONE</div>';
+    html += '<div class="voice-sub">' + (data.message || 'Não foi possível acessar o microfone. Verifique as permissões.') + '</div>';
+  }
+  box.innerHTML = html;
+  modal.classList.add('show');
+}
+
+function closeVoiceModal() {
+  document.getElementById('voice-modal').classList.remove('show');
+  if (voiceTimeout) { clearTimeout(voiceTimeout); voiceTimeout = null; }
+}
+
+function autoCloseVoiceModal(ms) {
+  if (voiceTimeout) clearTimeout(voiceTimeout);
+  voiceTimeout = setTimeout(closeVoiceModal, ms || 2500);
+}
+
+function toggleVoice() {
+  if (voiceActive) { voiceActive = false; updateVoiceUI(); closeVoiceModal(); return; }
+  var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { showVoiceModal('mic_error', { message: 'Seu navegador não suporta reconhecimento de voz' }); autoCloseVoiceModal(4000); return; }
+  var recognition = new SR();
+  recognition.lang = 'pt-BR';
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  voiceActive = true;
+  updateVoiceUI();
+  showVoiceModal('listening');
+  recognition.onresult = function(e) {
+    var transcript = e.results[0][0].transcript.toLowerCase();
+    voiceActive = false;
+    updateVoiceUI();
+    processVoiceCommand(transcript);
+  };
+  recognition.onerror = function(e) {
+    voiceActive = false;
+    updateVoiceUI();
+    var msg = 'Erro no reconhecimento de voz';
+    if (e.error === 'not-allowed') msg = 'Permissão de microfone negada';
+    else if (e.error === 'no-speech') msg = 'Nenhuma fala detectada';
+    else if (e.error === 'network') msg = 'Erro de rede';
+    showVoiceModal('mic_error', { message: msg });
+    autoCloseVoiceModal(3000);
+  };
+  recognition.onend = function() { voiceActive = false; updateVoiceUI(); };
+  recognition.start();
+}
+function updateVoiceUI() {
+  var btn = document.getElementById('voice-btn');
+  var ind = document.getElementById('voice-indicator');
+  if (voiceActive) { btn.classList.add('active'); ind.classList.add('show'); }
+  else { btn.classList.remove('active'); ind.classList.remove('show'); }
+}
+function normalize(s) {
+  return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9\s]/g,' ').replace(/\s+/g,' ').trim();
+}
+
+function voiceSuccess(transcript, action) {
+  showVoiceModal('success', { transcript: transcript, action: action });
+  autoCloseVoiceModal(2500);
+}
+
+function voiceFail(transcript) {
+  showVoiceModal('error', { transcript: transcript, message: 'Não entendi o que você quer fazer no dashboard' });
+  autoCloseVoiceModal(5000);
+}
+
+// ========== VOICE NLP ==========
+
+// Replace spoken number words with digits
+function numReplace(t) {
+  var map = {um:'1',dois:'2',duas:'2',tres:'3',quatro:'4',cinco:'5',seis:'6',sete:'7',oito:'8',nove:'9',dez:'10',onze:'11',doze:'12',primeiro:'1',segunda:'2',segundo:'2',terceiro:'3',terceira:'3'};
+  var words = t.split(' ');
+  for (var i = 0; i < words.length; i++) { if (map[words[i]]) words[i] = map[words[i]]; }
+  return words.join(' ');
+}
+
+// Strip filler phrases and stopwords, keeping only meaningful content
+function stripNoise(t) {
+  var phrases = ['por favor','por gentileza','se possivel','quando puder','seria possivel','eu quero que','eu gostaria de','eu preciso que','eu quero','eu gostaria','eu preciso','pra mim','para mim','me faz','me mostra','me leva','faz favor','se puder','por obsequio','por caridade','se for possível','você pode','você poderia','da pra','da para','queria que'];
+  for (var p = 0; p < phrases.length; p++) {
+    while (t.indexOf(phrases[p]) !== -1) t = t.replace(phrases[p], ' ');
+  }
+  var stops = 'o,a,os,as,do,da,dos,das,de,no,na,nos,nas,um,uma,uns,umas,em,ao,e,que,com,se,esse,essa,este,esta,aqui,ali,la,pro,pra,pelo,pela,tambem,so,agora,entao,ai,ne,ok,certo,beleza,tipo,bom,bem,pode,quero,preciso,favor,gentileza,obrigado,obrigada,valeu,vlw,pfv,pf,meu,minha,meus,minhas,aquele,aquela,isso,isto,voce,tu,te,lhe,dele,dela,seu,sua,seus,suas,lo,la,como,qual,quais,onde,tudo,todo,toda,todos,todas,mesmo,mesma,ainda,ja,ser,ter,vai,vou,fui,foi,esta,estou,desse,dessa,nesse,nessa,esse,essa,cada,outro,outra,outros,muito,muita,mais,menos,sim,nao'.split(',');
+  var words = t.split(' ');
+  var keep = [];
+  for (var w = 0; w < words.length; w++) {
+    if (words[w].length > 0 && stops.indexOf(words[w]) === -1) keep.push(words[w]);
+  }
+  return keep.join(' ').replace(/\s+/g,' ').trim();
+}
+
+// Detect user intent from action verbs
+function detectIntent(words) {
+  var TRIGGER = 'acionar,aciona,acion,executar,executa,execute,rodar,roda,rode,ativar,ativa,ative,disparar,dispara,dispare,ligar,liga,ligue,iniciar,inicia,inicie,startar,start,trigger,triggar,lancar,lanca,rolar,rola'.split(',');
+  var REFRESH = 'atualizar,atualiza,atualize,refresh,recarregar,recarrega,reload,recarregue'.split(',');
+  var ASK = 'perguntar,pergunta,pergunto,pergunte,consultar,consulta,consulte,conversar,conversa'.split(',');
+  var NAV = 'abrir,abre,abra,ir,va,vai,mostra,mostrar,exibir,exiba,exibe,ver,veja,navegar,navegue,acessar,acessa,acesse,entrar,entra,entre,leva,levar,abrindo,visitar,vista,ver'.split(',');
+  for (var w = 0; w < words.length; w++) {
+    if (TRIGGER.indexOf(words[w]) !== -1) return { type: 'trigger', word: words[w] };
+    if (REFRESH.indexOf(words[w]) !== -1) return { type: 'refresh', word: words[w] };
+  }
+  for (var w = 0; w < words.length; w++) {
+    if (ASK.indexOf(words[w]) !== -1) return { type: 'ask', word: words[w] };
+  }
+  for (var w = 0; w < words.length; w++) {
+    if (NAV.indexOf(words[w]) !== -1) return { type: 'navigate', word: words[w] };
+  }
+  return { type: null, word: '' };
+}
+
+// Agent database with aliases (built at compile time)
+var AGENT_DB = [{"id":"ag01","numero":"01","nome":"Criação e agendamento de conteúdo","negocio":"agencia","nameNorm":"criacao e agendamento de conteudo","aliases":["conteudo","instagram","posts","postagens","agendamento","redes sociais","agenda conteudo","social media","post"]},{"id":"ag02","numero":"02","nome":"Criação de landing pages","negocio":"agencia","nameNorm":"criacao de landing pages","aliases":["landing page","lp","pagina","elementor","wordpress","paginas","site","sites"]},{"id":"ag03","numero":"03","nome":"Contabilidade e gestão financeira","negocio":"agencia","nameNorm":"contabilidade e gestao financeira","aliases":["contabilidade","gestao financeira","contas","extrato","banco","contabil","financeiro","financeira"]},{"id":"ag04","numero":"04","nome":"Prospecção orgânica","negocio":"agencia","nameNorm":"prospeccao organica","aliases":["prospeccao","leads","organica","prospectar","busca leads","google leads","lead"]},{"id":"ag05","numero":"05","nome":"Criação de copy","negocio":"agencia","nameNorm":"criacao de copy","aliases":["copy","copywriting","texto","redacao","copys","textos","copywriter"]},{"id":"ag06","numero":"06","nome":"Criador de criativos para Meta Ads","negocio":"agencia","nameNorm":"criador de criativos para meta ads","aliases":["criativos","criativo","imagem","video","banner","arte","design","artes","visual","imagens"]},{"id":"ag07","numero":"07","nome":"Atendimento humanizado","negocio":"agencia","nameNorm":"atendimento humanizado","aliases":["atendimento","bot","chatbot","humanizado","suporte","atender","whatsapp","chat"]},{"id":"ag08","numero":"08","nome":"Notificações da agência","negocio":"agencia","nameNorm":"notificacoes da agencia","aliases":["notificacoes","alertas","notificacao","alerta","avisos","aviso","notificar"]},{"id":"ag09","numero":"09","nome":"Processo de follow-up","negocio":"agencia","nameNorm":"processo de follow-up","aliases":["follow up","followup","acompanhamento","seguimento","follow"]},{"id":"ag10","numero":"10","nome":"Meta Ads","negocio":"agencia","nameNorm":"meta ads","aliases":["meta ads","facebook ads","campanha ads","anuncio","ads","publicidade","trafego pago","trafego","campanha","facebook","meta"]},{"id":"ag11","numero":"11","nome":"Funil de infoproduto","negocio":"infoprodutos","nameNorm":"funil de infoproduto","aliases":["funil","infoproduto","low ticket","produto digital","lancamento","info produto"]}];
+
+// Score how well a target text matches an agent
+function scoreAgent(target, agent) {
+  var tWords = target.split(' ').filter(function(w) { return w.length > 2; });
+  var nWords = agent.nameNorm.split(' ').filter(function(w) { return w.length > 2; });
+  var score = 0;
+  // Name word matching — exact +3, substring +2
+  for (var n = 0; n < nWords.length; n++) {
+    for (var t = 0; t < tWords.length; t++) {
+      if (tWords[t] === nWords[n]) { score += 3; }
+      else if (tWords[t].length > 3 && nWords[n].length > 3 && (tWords[t].indexOf(nWords[n]) !== -1 || nWords[n].indexOf(tWords[t]) !== -1)) { score += 2; }
+    }
+  }
+  // Alias matching — +4 per alias found in target
+  for (var a = 0; a < agent.aliases.length; a++) {
+    if (target.indexOf(agent.aliases[a]) !== -1) score += 4;
+  }
+  // Number matching — +5 for exact number
+  var numMatch = target.match(/\b(\d{1,2})\b/g);
+  if (numMatch) {
+    for (var nm = 0; nm < numMatch.length; nm++) {
+      if (numMatch[nm] === agent.numero || numMatch[nm] === String(parseInt(agent.numero))) score += 5;
+    }
+  }
+  return score;
+}
+
+function findBestAgent(target) {
+  var best = null; var bestScore = 0;
+  for (var i = 0; i < AGENT_DB.length; i++) {
+    var s = scoreAgent(target, AGENT_DB[i]);
+    if (s > bestScore) { bestScore = s; best = AGENT_DB[i]; }
+  }
+  return bestScore >= 2 ? best : null;
+}
+
+// Navigation sections
+var NAV_SECTIONS = [
+  { view: 'overview', label: 'Overview', keys: ['overview','visao geral','inicio','principal','home','pagina inicial','tela inicial','dashboard','painel principal'] },
+  { view: 'financeiro', label: 'Financeiro', keys: ['financeiro','receitas','dinheiro','faturamento','financas'] },
+  { view: 'atividades', label: 'Atividades', keys: ['atividades','atividade','execucao','execucoes','historico','timeline','logs','log'] },
+  { view: 'jarvis', label: 'Jarvis AI', keys: ['jarvis','assistente','inteligencia artificial'] },
+  { view: 'melhorias', label: 'Melhorias', keys: ['melhorias','melhoria','sugestao','sugestoes','feedback','pendencia','pendencias'] },
+  { view: 'ferramentas', label: 'Ferramentas', keys: ['ferramentas','ferramenta','tools','utilitario'] },
+  { view: 'whatsapp', label: 'WhatsApp', keys: ['whatsapp','zap','zapzap','mensagens whatsapp'] }
+];
+
+function findBestNav(target) {
+  var best = null; var bestScore = 0;
+  for (var i = 0; i < NAV_SECTIONS.length; i++) {
+    var score = 0;
+    for (var k = 0; k < NAV_SECTIONS[i].keys.length; k++) {
+      if (target.indexOf(NAV_SECTIONS[i].keys[k]) !== -1) {
+        score += NAV_SECTIONS[i].keys[k].split(' ').length * 3;
+      }
+    }
+    if (score > bestScore) { bestScore = score; best = NAV_SECTIONS[i]; }
+  }
+  return bestScore > 0 ? best : null;
+}
+
+function findBestBusiness(target) {
+  var negs = state.negocios || [];
+  var negMap = { agencia:['agencia','marketing digital','agencia digital'], conteudo:['produção conteúdo'], websites:['website','sites','monetizado'], infoprodutos:['infoproduto','low ticket','produto digital'], apps:['saas','aplicativo','app','micro saas'], fisicos:['fisico','ecommerce','produto fisico'], investimentos:['investimento','investir'], network:['network','networking','parceria'] };
+  for (var i = 0; i < negs.length; i++) {
+    var keys = negMap[negs[i].id] || [negs[i].id];
+    for (var k = 0; k < keys.length; k++) {
+      if (target.indexOf(keys[k]) !== -1) return negs[i];
+    }
+  }
+  return null;
+}
+
+function processVoiceCommand(text) {
+  var raw = normalize(text);
+  raw = numReplace(raw);
+  var words = raw.split(' ');
+  var intent = detectIntent(words);
+
+  // Prepare target: strip noise + intent verb + "agente"/"numero"
+  var cleaned = stripNoise(raw);
+  var target = cleaned;
+  if (intent.word) target = target.split(intent.word).join(' ');
+  target = target.replace(/\bagente\b/g,' ').replace(/\bnumero\b/g,' ').replace(/\bnum\b/g,' ').replace(/\s+/g,' ').trim();
+
+  // Also keep a version with noise stripped but "agente" intact
+  var fullClean = cleaned;
+
+  // === REFRESH ===
+  if (intent.type === 'refresh') {
+    voiceSuccess(text, 'Atualizando pagina...');
+    renderView();
+    return;
+  }
+
+  // === ASK JARVIS ===
+  if (intent.type === 'ask' || (raw.indexOf('jarvis') !== -1 && (raw.indexOf('fala') !== -1 || raw.indexOf('diz') !== -1 || raw.indexOf('falar') !== -1 || raw.indexOf('dizer') !== -1))) {
+    var msg = raw;
+    if (intent.word) msg = msg.replace(new RegExp(intent.word,'g'),' ');
+    msg = msg.replace(/\b(jarvis|assistente|ia)\b/g,' ').replace(/\s+/g,' ').trim();
+    msg = stripNoise(msg);
+    voiceSuccess(text, 'Enviando pergunta ao Jarvis...');
+    navigate('jarvis');
+    if (msg.length > 2) {
+      setTimeout(function() {
+        var inp = document.getElementById('jarvis-input');
+        if (inp) { inp.value = msg; jarvisSend(); }
+      }, 600);
+    }
+    return;
+  }
+
+  // === TRIGGER AGENT ===
+  if (intent.type === 'trigger') {
+    var agent = findBestAgent(target) || findBestAgent(fullClean) || findBestAgent(raw);
+    if (agent) {
+      voiceSuccess(text, 'Acionando ' + agent.nome + '...');
+      var agId = agent.id;
+      setTimeout(function() { closeVoiceModal(); triggerAgent(agId); }, 1200);
+      return;
+    }
+    voiceFail(text);
+    return;
+  }
+
+  // === NAVIGATE (explicit or no intent) ===
+  var nav = findBestNav(target) || findBestNav(fullClean) || findBestNav(raw);
+  var agentMatch = findBestAgent(target) || findBestAgent(fullClean) || findBestAgent(raw);
+  var biz = findBestBusiness(target) || findBestBusiness(fullClean) || findBestBusiness(raw);
+
+  if (intent.type === 'navigate') {
+    // Explicit navigate — nav sections first, then agent page, then business
+    if (nav) {
+      voiceSuccess(text, 'Abrindo ' + nav.label);
+      navigate(nav.view);
+      return;
+    }
+    if (agentMatch) {
+      voiceSuccess(text, 'Abrindo agente ' + agentMatch.nome);
+      navigate('negocio', { negocioId: agentMatch.negocio });
+      return;
+    }
+    if (biz) {
+      voiceSuccess(text, 'Abrindo ' + biz.nome);
+      navigate('negocio', { negocioId: biz.id });
+      return;
+    }
+  }
+
+  // === NO EXPLICIT INTENT — try to match anything ===
+  if (!intent.type) {
+    if (nav) {
+      voiceSuccess(text, 'Abrindo ' + nav.label);
+      navigate(nav.view);
+      return;
+    }
+    if (agentMatch) {
+      voiceSuccess(text, 'Abrindo agente ' + agentMatch.nome);
+      navigate('negocio', { negocioId: agentMatch.negocio });
+      return;
+    }
+    if (biz) {
+      voiceSuccess(text, 'Abrindo ' + biz.nome);
+      navigate('negocio', { negocioId: biz.id });
+      return;
+    }
+  }
+
+  // === NOTHING MATCHED ===
+  voiceFail(text);
+}
+
+// ========== INIT ==========
+initMatrix();
+checkAuth();
+
+
+// ========== WHATSAPP HUB ==========
+var wpAudio = null;
+var wpAudioKey = null;
+var wpMediaRecorder = null;
+var wpRecordedChunks = [];
+var wpCurrentSpeed = 1;
+
+function renderWhatsApp(){
+  setHeader("WHATSAPP HUB","Inbox unificado - 3 números + BOT");
+  setActions('<button class="btn btn-primary btn-sm" onclick="wpRefresh()">[ REFRESH ]</button>');
+  var instances=[{"id":"whatsapp-automation","nome":"Prospecção IA","numero":"5514988084841","cor":"#00ff41"},{"id":"alertas-clientes","nome":"PT Clientes","numero":"5514998978309","cor":"#00d4ff"},{"id":"whatsapp-espanhol","nome":"ES Clientes","numero":"5514996507433","cor":"#ff8800"}];
+  var labels=["Entrou em contato","Recebeu oferta","Analisando oferta","Fechou venda","Follow-up","Lead quente","Cliente ativo"];
+  var h='<div style="background:rgba(255,171,64,0.08);border:1px solid rgba(255,171,64,0.3);border-radius:8px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:12px"><span style="font-size:16px;color:#ffab40;font-weight:bold">!</span><div style="flex:1"><div style="color:#ffab40;font-weight:600;font-size:12px;letter-spacing:1px">ACAO NECESSARIA</div><div style="color:#ccc;font-size:11px;margin-top:2px">Inserir APIs oficiais do WhatsApp Business e comprar números virtuais para ativar o hub completo.</div></div></div><div class="wp-container">';
+  h+='<div class="wp-sidebar" id="wp-sidebar">';
+  h+='<div class="wp-tabs">';
+  instances.forEach(function(inst){
+    var active=state.wp.instance===inst.id?"active":"";
+    var numFmt=inst.numero.replace(/^55(\d{2})(\d{4,5})(\d{4})$/,"($1) $2-$3");
+    h+='<div class="wp-tab '+active+'" data-wp-tab="'+inst.id+'" style="'+(active?"border-bottom-color:"+inst.cor+";color:"+inst.cor:"")+'">';
+    h+=inst.nome+'<div class="wp-tab-num">'+numFmt+'</div></div>';
+  });
+  h+='<div class="wp-tab wp-bot-tab" data-wp-tab="bot" style="color:#6495ED">';
+  h+='BOT<div class="wp-tab-num">Atendimento</div></div>';
+  h+="</div>";
+  h+='<div class="wp-filter-bar">';
+  h+='<div class="wp-label-chip '+(state.wp.filterLabel===""&&!state.wp.filterUnread?"filter-active":"")+'" data-wp-filter="">Todos</div>';
+  h+='<div class="wp-label-chip '+(state.wp.filterUnread?"filter-active":"")+'" data-wp-filter="__unread" style="'+(state.wp.filterUnread?"background:rgba(255,100,100,0.15);border-color:#ff6464;color:#ff6464":"")+'">Nao lidas</div>';
+  labels.forEach(function(l){
+    h+='<div class="wp-label-chip '+(state.wp.filterLabel===l?"filter-active":"")+'" data-wp-filter="'+l+'">'+l+"</div>";
+  });
+  h+="</div>";
+  h+='<div class="wp-search"><input id="wp-search" placeholder="Buscar contato..." value="'+(state.wp.searchQuery||'')+'"></div>';
+  h+='<div class="wp-chat-list" id="wp-chat-list"><div class="empty" style="padding:20px">Carregando chats...</div></div>';
+  h+="</div>";
+  h+='<div class="wp-main" id="wp-main">';
+  if(!state.wp.selectedJid){
+    h+='<div class="wp-empty">Selecione uma conversa para visualizar</div>';
+  }else{
+    try{h+=wpBuildMessageArea()}catch(e){h+='<div class="wp-empty">Erro: '+e.message+'</div>'}
+  }
+  h+="</div></div>";
+  setContent(h);
+  wpRenderChatList();
+  if(state.wp.chats.length===0)wpLoadChats();
+  wpBindEvents();
+}
+
+function wpRefresh(){
+  state.wp.chats=[];state.wp.selectedJid=null;state.wp.messages=[];
+  renderWhatsApp();
+}
+
+function wpBuildMessageArea(){
+  var h='';
+  if(!state.wp.selectedName)state.wp.selectedName=state.wp.selectedJid?state.wp.selectedJid.split("@")[0]:"?";
+  if(!state.wp.selectedJid)return '<div class="wp-empty">Selecione uma conversa</div>';
+  h+='<div class="wp-msg-header"><div style="display:flex;align-items:center;gap:10px">';
+  if(state.wp.selectedFoto){
+    h+='<img src="'+escAttr(state.wp.selectedFoto)+'" style="width:36px;height:36px;border-radius:50%;object-fit:cover;flex-shrink:0">';
+  }else{
+    var ini=state.wp.selectedName.substring(0,2).toUpperCase();
+    h+='<div style="width:36px;height:36px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--text2);flex-shrink:0;font-weight:600">'+ini+'</div>';
+  }
+  var dispName=wpIsPhoneOnly(state.wp.selectedName)?wpFormatPhone(state.wp.selectedName):state.wp.selectedName;
+  h+='<div><div class="wp-msg-name">'+escHtml(dispName)+'</div><div class="wp-msg-phone">'+state.wp.selectedJid.split("@")[0]+"</div></div>";
+  h+='<button class="btn btn-sm" style="font-size:10px;padding:4px 10px" onclick="wpBackToList()">Voltar</button>';
+  h+="</div></div>";
+  h+='<div class="wp-messages" id="wp-messages">';
+  state.wp.messages.forEach(function(m){ h+=wpRenderMsg(m); });
+  h+="</div>";
+  h+='<div class="wp-labels-bar"><span style="font-size:10px;color:var(--text2);margin-right:4px">Labels:</span>';
+  var phone=state.wp.selectedJid.split("@")[0];
+  var cLabels=(state.wp.contactLabels[phone]||{}).labels||[];
+  var allLabels=["Entrou em contato","Recebeu oferta","Analisando oferta","Fechou venda","Follow-up","Lead quente","Cliente ativo"];
+  allLabels.forEach(function(l){
+    var applied=cLabels.indexOf(l)!==-1?"applied":"";
+    h+='<div class="wp-label-chip '+applied+'" data-wp-label="'+l+'">'+l+"</div>";
+  });
+  h+="</div>";
+  h+='<div class="wp-send-area">';
+  h+='<button class="wp-rec-btn" id="wp-rec-btn" onclick="wpToggleRecording()" title="Gravar audio"><svg viewBox="0 0 24 24" width="18" height="18" style="fill:currentColor"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm-1-9c0-.55.45-1 1-1s1 .45 1 1v6c0 .55-.45 1-1 1s-1-.45-1-1V5z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg></button>';
+  h+='<input class="wp-send-input" id="wp-send-input" placeholder="Digite uma mensagem...">';
+  h+='<button class="btn btn-primary" onclick="wpSendMessage()">ENVIAR</button>';
+  h+="</div>";
+  return h;
+}
+
+function wpBackToList(){
+  state.wp.selectedJid=null;state.wp.selectedName=null;state.wp.messages=[];
+  renderWhatsApp();
+}
+
+function wpRenderMsg(m){
+  var cls=m.fromMe?"sent":"received";
+  var keyStr=m.mediaKey?escAttr(JSON.stringify(m.mediaKey)):"";
+  var h='<div class="wp-msg '+cls+'">';
+  if(m.tipo==="audio"){
+    h+='<div class="wp-msg-audio" onclick="wpPlayAudio(JSON.parse(decodeURIComponent(this.dataset.mk)))" data-mk="'+encodeURIComponent(JSON.stringify(m.mediaKey))+'">';
+    h+='<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
+    h+='<div class="wp-audio-bar"><span id="audio-bar-'+m.id+'"></span></div>';
+    h+='<div class="wp-audio-dur">Audio</div></div>';
+    if(m.mediaKey){
+      h+='<button id="tr-'+m.id+'" onclick="wpTranscribe(this.dataset.mk,this.dataset.mid)" data-mk="'+encodeURIComponent(JSON.stringify(m.mediaKey))+'" data-mid="'+m.id+'" style="font-size:9px;padding:2px 8px;margin-top:4px;border:1px solid var(--green3);background:transparent;color:var(--green);border-radius:4px;cursor:pointer;display:block">Transcrever</button>';
+    }
+    h+='<div class="wp-speed-controls" id="spd-'+m.id+'">';
+    h+='<span style="font-size:9px;color:var(--text3)">Vel:</span>';
+    [1,1.25,1.5,1.75,2].forEach(function(s){
+      h+='<button class="wp-speed-btn'+(s===1?' active':'')+'" onclick="wpSetAudioSpeed('+s+')">'+s+'x</button>';
+    });
+    h+='</div>';
+    h+='<div id="trc-'+m.id+'"></div>';
+  }else if(m.tipo==="image"){
+    h+='<div class="wp-msg-image" onclick="wpShowImageModal(JSON.parse(decodeURIComponent(this.dataset.mk)))" data-mk="'+encodeURIComponent(JSON.stringify(m.mediaKey))+'">';
+    h+='<div class="wp-img-placeholder" id="img-'+m.id+'">Clique para ver imagem</div>';
+    h+="</div>";
+    if(m.caption)h+='<div class="wp-msg-caption">'+escHtml(m.caption)+"</div>";
+  }else if(m.tipo==="sticker"){
+    h+='<div class="wp-msg-image" onclick="wpShowImageModal(JSON.parse(decodeURIComponent(this.dataset.mk)))" data-mk="'+encodeURIComponent(JSON.stringify(m.mediaKey))+'" style="max-width:120px">';
+    h+='<div class="wp-img-placeholder" style="width:120px;height:120px" id="stk-'+m.id+'">Sticker</div>';
+    h+="</div>";
+  }else if(m.tipo==="video"){
+    h+='<div style="color:var(--text2);font-size:11px"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor;vertical-align:middle"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg> Video</div>';
+    if(m.texto&&m.texto!=="[Video]")h+='<div class="wp-msg-caption">'+escHtml(m.texto)+"</div>";
+  }else if(m.tipo==="document"){
+    h+='<div style="color:var(--text2);font-size:11px"><svg viewBox="0 0 24 24" width="14" height="14" style="fill:currentColor;vertical-align:middle"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg> '+escHtml(m.texto)+"</div>";
+  }else if(m.tipo==="reaction"){
+    h+='<span style="font-size:24px">'+escHtml(m.texto)+"</span>";
+  }else{
+    h+=escHtml(m.texto);
+  }
+  h+='<div class="wp-msg-time">'+(m.data?fmtD(m.data):"")+"</div>";
+  h+="</div>";
+  return h;
+}
+
+function wpInitTabsDrag(){
+  var tabs=document.querySelector(".wp-tabs");
+  if(!tabs)return;
+  var isDown=false,startX,scrollLeft,moved=false;
+  tabs.addEventListener("mousedown",function(e){isDown=true;moved=false;tabs.classList.add("dragging");startX=e.pageX-tabs.offsetLeft;scrollLeft=tabs.scrollLeft});
+  tabs.addEventListener("mouseleave",function(){isDown=false;tabs.classList.remove("dragging")});
+  tabs.addEventListener("mouseup",function(){isDown=false;tabs.classList.remove("dragging")});
+  tabs.addEventListener("mousemove",function(e){if(!isDown)return;var x=e.pageX-tabs.offsetLeft;if(Math.abs(x-startX)>3){moved=true;e.preventDefault();tabs.scrollLeft=scrollLeft-(x-startX)}});
+  tabs.addEventListener("click",function(e){if(moved){e.stopPropagation();e.preventDefault();moved=false}},true);
+  var tX,tS;
+  tabs.addEventListener("touchstart",function(e){tX=e.touches[0].pageX;tS=tabs.scrollLeft},{passive:true});
+  tabs.addEventListener("touchmove",function(e){tabs.scrollLeft=tS-(e.touches[0].pageX-tX)},{passive:true});
+}
+
+function wpBindEvents(){
+  var si=document.getElementById("wp-search");
+  if(si)si.addEventListener("input",function(){state.wp.searchQuery=si.value;wpRenderChatList()});
+  var se=document.getElementById("wp-send-input");
+  if(se)se.addEventListener("keydown",function(ev){if(ev.key==="Enter"){ev.preventDefault();wpSendMessage()}});
+  var ms=document.getElementById("wp-messages");
+  if(ms)setTimeout(function(){ms.scrollTop=ms.scrollHeight},50);
+  wpInitTabsDrag();
+  var container=document.getElementById("content");
+  if(container&&!container._wpBound){
+    container._wpBound=true;
+    container.addEventListener("click",function(e){
+      var el;
+      el=e.target.closest("[data-wp-tab]");if(el){wpSwitchInstance(el.getAttribute("data-wp-tab"));return}
+      el=e.target.closest("[data-wp-chat]");if(el){wpSelectChat(el.getAttribute("data-wp-chat"),el.getAttribute("data-wp-name"),el);return}
+      el=e.target.closest("[data-wp-label]");if(el){wpToggleLabel(el.getAttribute("data-wp-label"));return}
+      el=e.target.closest("[data-wp-filter]");if(el){wpFilterByLabel(el.getAttribute("data-wp-filter"));return}
+      el=e.target.closest("[data-wp-mark-unread]");if(el){wpMarkUnread(el.getAttribute("data-wp-mark-unread"));e.stopPropagation();return}
+      el=e.target.closest("[data-wp-mark-read]");if(el){wpMarkRead(el.getAttribute("data-wp-mark-read"));e.stopPropagation();return}
+    });
+  }
+}
+
+function wpSwitchInstance(instId){
+  if(instId==="bot"){window.location.href="https://n8n.eltonmiranda.com.br/webhook/chat-painel";return}
+  if(state.wp.instance&&state.wp.chats.length>0){
+    if(!state.wp.chatCache)state.wp.chatCache={};
+    state.wp.chatCache[state.wp.instance]=state.wp.chats;
+  }
+  state.wp.instance=instId;state.wp.selectedJid=null;state.wp.selectedName=null;state.wp.messages=[];state.wp.filterUnread=false;
+  if(state.wp.chatCache&&state.wp.chatCache[instId])state.wp.chats=state.wp.chatCache[instId];
+  else state.wp.chats=[];
+  renderWhatsApp();
+  wpLoadChats();
+}
+
+function wpLoadChats(){
+  var dbg=document.getElementById('wp-debug');
+  if(!dbg){dbg=document.createElement('div');dbg.id='wp-debug';dbg.style.cssText='position:fixed;bottom:10px;right:10px;background:#111;border:1px solid #00ff41;padding:10px;font-size:11px;color:#00ff41;z-index:9999;max-width:400px;max-height:200px;overflow:auto;font-family:monospace;display:block';document.body.appendChild(dbg)}
+  dbg.innerHTML='Loading chats for: '+state.wp.instance+'<br>WP Token: '+(safeStorage.getItem('cc_wp_token')?'SET':'EMPTY')+'<br>CC Token: '+(safeStorage.getItem('cc_token')?'SET':'EMPTY');
+  wpApi("get_chats",{instance:state.wp.instance}).then(function(data){
+    state.wp.chats=data.chats||[];
+    var dbg2=document.getElementById('wp-debug');if(dbg2)dbg2.innerHTML+='<br>Response type: '+(data.type||'none')+'<br>Chats received: '+(data.chats?data.chats.length:0)+'<br>Error: '+(data.error||'none');
+    wpRenderChatList();
+    wpApi("get_labels").then(function(ld){state.wp.labels=ld.labels||[]}).catch(function(){});
+    wpApi("get_by_label",{label:""}).then(function(cd){
+      var contacts=cd.contacts||[];contacts.forEach(function(c){state.wp.contactLabels[c.phone]=c});
+      wpRenderChatList();
+      wpApi("get_unread").then(function(ud){
+        state.wp.manualUnread=ud.unread||{};
+        wpRenderChatList();
+      }).catch(function(){});
+    }).catch(function(){});
+  }).catch(function(e){console.error('wpLoadChats error:',e);var dbg3=document.getElementById('wp-debug');if(dbg3)dbg3.innerHTML+='<br><span style="color:#ff4444">CATCH ERROR: '+e.message+'</span>';wpRenderChatList()});
+}
+
+function wpFormatPhone(num){
+  if(!num||num.length<8)return num;
+  var d=num.replace(/\D/g,'');
+  if(d.length>=12&&d.substring(0,2)==='55'){
+    var ddd=d.substring(2,4);var rest=d.substring(4);
+    if(rest.length===9)return '+55 '+ddd+' '+rest.substring(0,5)+'-'+rest.substring(5);
+    if(rest.length===8)return '+55 '+ddd+' '+rest.substring(0,4)+'-'+rest.substring(4);
+    return '+55 '+ddd+' '+rest;
+  }
+  if(d.length>10)return '+'+d.substring(0,2)+' '+d.substring(2);
+  return num;
+}
+function wpIsPhoneOnly(nome){return /^\d{8,}$/.test(nome)}
+
+function wpRenderChatList(){
+  var cl=document.getElementById("wp-chat-list");if(!cl)return;
+  var chats=state.wp.chats.slice();
+  var q=(state.wp.searchQuery||'').toLowerCase();
+  if(q)chats=chats.filter(function(c){return(c.nome.toLowerCase().indexOf(q)!==-1||wpFormatPhone(c.nome).toLowerCase().indexOf(q)!==-1)||c.jid.indexOf(q)!==-1});
+  if(state.wp.filterLabel){
+    chats=chats.filter(function(c){
+      var phone=c.jid.split("@")[0];
+      var cl2=(state.wp.contactLabels[phone]||{}).labels||[];
+      return cl2.indexOf(state.wp.filterLabel)!==-1;
+    });
+  }
+  if(state.wp.filterUnread){
+    chats=chats.filter(function(c){
+      var phone=c.jid.split("@")[0];
+      var key=state.wp.instance+":"+phone;
+      return c.naoLidas>0||(state.wp.manualUnread&&state.wp.manualUnread[key]);
+    });
+  }
+  var h="";
+  if(chats.length===0){h='<div class="empty" style="padding:20px">Nenhum chat encontrado</div>'}
+  else{chats.forEach(function(c){
+    var active=state.wp.selectedJid===c.jid?"active":"";
+    var phone=c.jid.split("@")[0];
+    var hasLabels=(state.wp.contactLabels[phone]||{}).labels;
+    var isPhone=/^\d{8,}$/.test(c.nome);
+    var displayName=isPhone?wpFormatPhone(c.nome):c.nome;
+    var initials=isPhone?c.nome.slice(-2):c.nome.substring(0,2).toUpperCase();
+    var manualKey=state.wp.instance+":"+phone;
+    var isUnread=c.naoLidas>0||(state.wp.manualUnread&&state.wp.manualUnread[manualKey]);
+    var lastIcon='';
+    if(c.ultimaMsgTipo==='audio')lastIcon='<svg viewBox="0 0 24 24" width="12" height="12" style="fill:var(--text2);vertical-align:middle;margin-right:2px"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3z"/><path d="M17 11c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/></svg>';
+    else if(c.ultimaMsgTipo==='image')lastIcon='<svg viewBox="0 0 24 24" width="12" height="12" style="fill:var(--text2);vertical-align:middle;margin-right:2px"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
+    else if(c.ultimaMsgTipo==='video')lastIcon='<svg viewBox="0 0 24 24" width="12" height="12" style="fill:var(--text2);vertical-align:middle;margin-right:2px"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>';
+    h+='<div class="wp-chat-item '+active+'" data-wp-chat="'+c.jid+'" data-wp-name="'+escAttr(displayName)+'" data-wp-foto="'+escAttr(c.foto||'')+'">';
+    h+='<div class="wp-avatar">';
+    if(c.foto){h+='<img src="'+escAttr(c.foto)+'">';}
+    else{h+=initials;}
+    if(isUnread){h+='<span class="wp-unread-badge"></span>';}
+    h+="</div>";
+    h+='<div class="wp-chat-info"><div class="wp-chat-name">'+(isUnread?'<strong>':'')+escHtml(displayName)+(isUnread?'</strong>':'')+"</div>";
+    h+='<div class="wp-chat-last">'+lastIcon+escHtml(c.ultimaMsg)+"</div></div>";
+    h+='<div style="text-align:right;flex-shrink:0">';
+    if(c.naoLidas>0)h+='<div class="wp-chat-unread">'+c.naoLidas+"</div>";
+    h+='<div class="wp-chat-time">'+fmtDShort(c.data)+"</div>";
+    if(hasLabels&&hasLabels.length>0)h+='<div style="margin-top:2px"><span class="status-dot on"></span></div>';
+    h+="</div>";
+    h+='<div class="wp-chat-actions">';
+    if(isUnread){h+='<button class="wp-mark-btn" data-wp-mark-read="'+c.jid+'">Lido</button>'}
+    else{h+='<button class="wp-mark-btn" data-wp-mark-unread="'+c.jid+'">Nao lido</button>'}
+    h+="</div></div>";
+  })}
+  cl.innerHTML=h;
+}
+
+function wpSelectChat(jid,name,chatEl){
+  state.wp.selectedJid=jid;state.wp.selectedName=name||jid.split("@")[0];
+  state.wp.selectedFoto=chatEl?chatEl.getAttribute("data-wp-foto")||"":"";state.wp.messages=[];
+  var phone=jid.split("@")[0];
+  var key=state.wp.instance+":"+phone;
+  if(state.wp.manualUnread&&state.wp.manualUnread[key]){
+    delete state.wp.manualUnread[key];
+    wpApi("unmark_read",{instance:state.wp.instance,jid:jid});
+  }
+  var chat=state.wp.chats.find(function(c){return c.jid===jid});
+  if(chat)chat.naoLidas=0;
+  var main=document.getElementById("wp-main");
+  if(main){try{main.innerHTML=wpBuildMessageArea();wpBindEvents()}catch(err){main.innerHTML='<div class="wp-empty">Erro: '+err.message+'</div>'}}
+  wpRenderChatList();
+  wpApi("get_messages",{instance:state.wp.instance,jid:jid,limit:50}).then(function(data){
+    state.wp.messages=(data.messages||[]).reverse();
+    var ms=document.getElementById("wp-messages");
+    if(ms){
+      var h="";state.wp.messages.forEach(function(m){ h+=wpRenderMsg(m); });
+      ms.innerHTML=h;
+      setTimeout(function(){ms.scrollTop=ms.scrollHeight},50);
+      wpAutoLoadImages();
+    }
+    wpApi("get_by_label",{label:""}).then(function(cd){
+      (cd.contacts||[]).forEach(function(c){state.wp.contactLabels[c.phone]=c});
+      wpRenderLabelBar();
+    });
+  });
+}
+
+function wpAutoLoadImages(){
+  var loaded=0;
+  state.wp.messages.forEach(function(m){
+    if((m.tipo==="image"||m.tipo==="sticker")&&m.mediaKey&&loaded<5){
+      loaded++;
+      var prefix=m.tipo==="sticker"?"stk-":"img-";
+      wpLoadMedia(m.mediaKey,m.tipo,prefix+m.id);
+    }
+  });
+}
+
+function wpLoadMedia(mediaKey,mediaType,targetId){
+  wpApi("get_media",{instance:state.wp.instance,key:mediaKey}).then(function(data){
+    if(data.type==="media"&&data.base64){
+      var el=document.getElementById(targetId);
+      if(el){
+        var img=document.createElement("img");
+        img.src="data:"+(data.mimetype||"image/jpeg")+";base64,"+data.base64;
+        img.style.maxWidth=mediaType==="sticker"?"120px":"250px";
+        img.style.borderRadius="8px";
+        el.replaceWith(img);
+      }
+    }
+  }).catch(function(){});
+}
+
+function wpPlayAudio(mediaKey){
+  var keyStr=JSON.stringify(mediaKey);
+  if(wpAudio&&wpAudioKey&&JSON.stringify(wpAudioKey)===keyStr){
+    if(wpAudio.paused){wpAudio.play();wpAudio.playbackRate=wpCurrentSpeed}else{wpAudio.pause()}
+    return;
+  }
+  wpStopAudio();
+  wpAudioKey=mediaKey;
+  toast("Carregando audio...","info");
+  wpApi("get_media",{instance:state.wp.instance,key:mediaKey}).then(function(data){
+    if(data.type==="media"&&data.base64){
+      wpAudio=new Audio("data:"+(data.mimetype||"audio/ogg")+";base64,"+data.base64);
+      wpAudio.addEventListener("ended",function(){wpStopAudio()});
+      wpAudio.addEventListener("timeupdate",function(){wpUpdateProgress()});
+      wpAudio.play();wpAudio.playbackRate=wpCurrentSpeed;
+      wpShowPlayerBar();
+    }else{toast("Erro ao carregar audio","error");wpAudioKey=null}
+  }).catch(function(){toast("Erro ao carregar audio","error");wpAudioKey=null});
+}
+
+function wpStopAudio(){
+  if(wpAudio){wpAudio.pause();wpAudio.currentTime=0;wpAudio=null}
+  wpAudioKey=null;
+  var player=document.getElementById("wp-global-player");
+  if(player)player.remove();
+}
+
+function wpTogglePause(){if(!wpAudio)return;if(wpAudio.paused)wpAudio.play();else wpAudio.pause();wpUpdatePlayerBtn()}
+
+function wpUpdatePlayerBtn(){
+  var btn=document.getElementById("wp-player-btn");
+  if(!btn||!wpAudio)return;
+  btn.innerHTML=wpAudio.paused?'<svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor"><path d="M8 5v14l11-7z"/></svg>':'<svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>';
+}
+
+function wpUpdateProgress(){
+  if(!wpAudio)return;
+  var pct=wpAudio.duration?(wpAudio.currentTime/wpAudio.duration*100):0;
+  var bar=document.getElementById("wp-player-progress");
+  if(bar)bar.style.width=pct+"%";
+  var time=document.getElementById("wp-player-time");
+  if(time){
+    var ct=Math.floor(wpAudio.currentTime);var dt=Math.floor(wpAudio.duration||0);
+    function ft(s){var m=Math.floor(s/60);var sec=s%60;return m+":"+(sec<10?"0":"")+sec}
+    time.textContent=ft(ct)+"/"+ft(dt);
+  }
+  wpUpdatePlayerBtn();
+}
+
+function wpShowPlayerBar(){
+  var existing=document.getElementById("wp-global-player");
+  if(existing)existing.remove();
+  var div=document.createElement("div");
+  div.id="wp-global-player";
+  div.className="wp-audio-player";
+  div.innerHTML='<button id="wp-player-btn" onclick="wpTogglePause()"><svg viewBox="0 0 24 24" width="16" height="16" style="fill:currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg></button>'
+    +'<div class="wp-audio-progress" onclick="wpSeek(event)"><span id="wp-player-progress"></span></div>'
+    +'<div class="wp-audio-time" id="wp-player-time">0:00/0:00</div>'
+    +'<span class="wp-audio-close" onclick="wpStopAudio()">&times;</span>';
+  document.body.appendChild(div);
+}
+
+function wpSeek(e){
+  if(!wpAudio)return;
+  var rect=e.currentTarget.getBoundingClientRect();
+  wpAudio.currentTime=(e.clientX-rect.left)/rect.width*wpAudio.duration;
+}
+
+function wpShowImageModal(mediaKey){
+  wpApi("get_media",{instance:state.wp.instance,key:mediaKey}).then(function(data){
+    if(data.type==="media"&&data.base64){
+      var modal=document.createElement("div");
+      modal.className="wp-media-modal";
+      var img=document.createElement("img");
+      img.src="data:"+(data.mimetype||"image/jpeg")+";base64,"+data.base64;
+      modal.appendChild(img);
+      modal.addEventListener("click",function(){modal.remove()});
+      document.body.appendChild(modal);
+    }
+  });
+}
+
+function wpTranscribe(mkEncoded,msgId){
+  var btn=document.getElementById("tr-"+msgId);
+  if(btn)btn.textContent="Transcrevendo...";
+  var mediaKey;try{mediaKey=JSON.parse(decodeURIComponent(mkEncoded))}catch(e){if(btn)btn.textContent="Erro";return}
+  wpApi("get_media",{instance:state.wp.instance,key:mediaKey}).then(function(data){
+    if(!data.base64){if(btn)btn.textContent="Erro: sem audio";return}
+    wpApi("transcribe",{base64:data.base64,mimetype:data.mimetype||"audio/ogg"}).then(function(result){
+      var container=document.getElementById("trc-"+msgId);
+      if(container){container.innerHTML='<div style="margin-top:6px;font-size:11px;line-height:1.5;color:var(--text-bright);border-left:2px solid var(--green3);padding-left:8px;font-style:italic">'+escHtml(result.text||"Sem texto")+'</div>'}
+      if(btn)btn.style.display="none";
+    }).catch(function(){if(btn)btn.textContent="Erro"});
+  }).catch(function(){if(btn)btn.textContent="Erro"});
+}
+
+function wpSetAudioSpeed(speed){
+  wpCurrentSpeed=speed;if(wpAudio){wpAudio.playbackRate=speed}
+}
+
+function wpToggleRecording(){
+  if(wpMediaRecorder&&wpMediaRecorder.state==="recording"){wpMediaRecorder.stop();return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast("Navegador nao suporta gravacao","error");return}
+  navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
+    wpRecordedChunks=[];
+    wpMediaRecorder=new MediaRecorder(stream,{mimeType:"audio/webm;codecs=opus"});
+    wpMediaRecorder.ondataavailable=function(e){if(e.data.size>0)wpRecordedChunks.push(e.data)};
+    wpMediaRecorder.onstop=function(){
+      stream.getTracks().forEach(function(t){t.stop()});
+      var blob=new Blob(wpRecordedChunks,{type:"audio/webm;codecs=opus"});
+      var reader=new FileReader();
+      reader.onloadend=function(){wpSendAudio(reader.result.split(",")[1])};
+      reader.readAsDataURL(blob);
+      var btn=document.getElementById("wp-rec-btn");
+      if(btn){btn.classList.remove("recording","wp-recording");btn.title="Gravar audio"}
+    };
+    wpMediaRecorder.start();
+    var btn=document.getElementById("wp-rec-btn");
+    if(btn){btn.classList.add("recording","wp-recording");btn.title="Parar gravacao"}
+    toast("Gravando... clique novamente para parar","info");
+  }).catch(function(err){toast("Erro microfone: "+err.message,"error")});
+}
+
+function wpSendAudio(base64){
+  if(!state.wp.selectedJid){toast("Selecione um chat primeiro","error");return}
+  toast("Enviando audio...","info");
+  wpApi("send_audio",{instance:state.wp.instance,jid:state.wp.selectedJid,audio:"data:audio/ogg;base64,"+base64}).then(function(d){
+    if(d.type==="sent"||d.success||d.key){
+      var msg={fromMe:true,texto:"[Audio enviado]",data:new Date().toISOString(),tipo:"conversation",id:"local_"+Date.now()};
+      state.wp.messages.push(msg);
+      var ms=document.getElementById("wp-messages");
+      if(ms){ms.innerHTML+=wpRenderMsg(msg);ms.scrollTop=ms.scrollHeight}
+      toast("Audio enviado!","success");
+    }else{toast("Erro: "+(d.error||"falha"),"error")}
+  }).catch(function(err){toast("Erro: "+err.message,"error")});
+}
+
+function wpSendMessage(){
+  var inp=document.getElementById("wp-send-input");if(!inp||!inp.value.trim())return;
+  var texto=inp.value.trim();inp.value="";
+  wpApi("send_text",{instance:state.wp.instance,jid:state.wp.selectedJid,texto:texto}).then(function(d){
+    if(d.success||d.type==="sent"){
+      var msg={fromMe:true,texto:texto,data:new Date().toISOString(),tipo:"conversation",id:"local_"+Date.now()};
+      state.wp.messages.push(msg);
+      var ms=document.getElementById("wp-messages");
+      if(ms){ms.innerHTML+=wpRenderMsg(msg);ms.scrollTop=ms.scrollHeight}
+      toast("Mensagem enviada","success");
+    }else{toast("Erro ao enviar","error")}
+  }).catch(function(err){toast("Erro: "+err.message,"error")});
+}
+
+function wpToggleLabel(label){
+  var phone=state.wp.selectedJid.split("@")[0];
+  var existing=(state.wp.contactLabels[phone]||{}).labels||[];
+  if(existing.indexOf(label)!==-1){
+    wpApi("remove_label",{jid:state.wp.selectedJid,label:label}).then(function(){
+      if(state.wp.contactLabels[phone])state.wp.contactLabels[phone].labels=existing.filter(function(l){return l!==label});
+      wpRenderLabelBar();toast("Label removida","info");
+    });
+  }else{
+    wpApi("set_label",{jid:state.wp.selectedJid,label:label,nome:state.wp.selectedName,instance:state.wp.instance}).then(function(){
+      if(!state.wp.contactLabels[phone])state.wp.contactLabels[phone]={nome:state.wp.selectedName,labels:[],instances:[]};
+      state.wp.contactLabels[phone].labels.push(label);
+      wpRenderLabelBar();toast("Label aplicada","success");
+    });
+  }
+}
+
+function wpFilterByLabel(label){
+  if(label==="__unread"){state.wp.filterUnread=!state.wp.filterUnread;state.wp.filterLabel=""}
+  else{state.wp.filterUnread=false;state.wp.filterLabel=label}
+  renderWhatsApp();
+}
+
+function wpMarkUnread(jid){
+  if(!state.wp.manualUnread)state.wp.manualUnread={};
+  var phone=jid.split("@")[0];var key=state.wp.instance+":"+phone;
+  if(state.wp.manualUnread[key])return;
+  state.wp.manualUnread[key]=true;
+  wpApi("mark_unread",{instance:state.wp.instance,jid:jid});
+  wpRenderChatList();toast("Marcado como nao lido","info");
+}
+
+function wpMarkRead(jid){
+  var phone=jid.split("@")[0];var key=state.wp.instance+":"+phone;
+  if(state.wp.manualUnread)delete state.wp.manualUnread[key];
+  var chat=state.wp.chats.find(function(c){return c.jid===jid});
+  if(chat)chat.naoLidas=0;
+  wpApi("unmark_read",{instance:state.wp.instance,jid:jid});
+  wpRenderChatList();toast("Marcado como lido","info");
+}
+
+function wpRenderLabelBar(){
+  var bar=document.querySelector(".wp-labels-bar");if(!bar)return;
+  var phone=state.wp.selectedJid.split("@")[0];
+  var cLabels=(state.wp.contactLabels[phone]||{}).labels||[];
+  var labels=["Entrou em contato","Recebeu oferta","Analisando oferta","Fechou venda","Follow-up","Lead quente","Cliente ativo"];
+  var h='<span style="font-size:10px;color:var(--text2);margin-right:4px">Labels:</span>';
+  labels.forEach(function(l){
+    var applied=cLabels.indexOf(l)!==-1?"applied":"";
+    h+='<div class="wp-label-chip '+applied+'" data-wp-label="'+l+'">'+l+"</div>";
+  });
+  bar.innerHTML=h;
+}
+
+
+document.addEventListener('keydown',function(e){
+  if(e.ctrlKey&&e.key==='d'){
+    e.preventDefault();
+    var dbg=document.getElementById('wp-debug');
+    if(!dbg){dbg=document.createElement('div');dbg.id='wp-debug';dbg.style.cssText='position:fixed;bottom:10px;right:10px;background:#111;border:1px solid #00ff41;padding:10px;font-size:11px;color:#00ff41;z-index:9999;max-width:400px;max-height:200px;overflow:auto;font-family:monospace;display:none';document.body.appendChild(dbg)}
+    dbg.style.display=dbg.style.display==='none'?'block':'none';
+  }
+});
+
+
+// ========== CHECKLIST SIDEBAR ==========
+var clState = { items: [], loaded: false, negocioId: null, history: [] };
+
+function toggleChecklist() {
+  var sb = document.getElementById('checklist-sidebar');
+  if (!sb) return;
+  var isOpen = sb.classList.contains('open');
+  if (isOpen) {
+    sb.classList.remove('open');
+  } else {
+    sb.classList.add('open');
+    if (!clState.loaded || clState.negocioId !== state.negocioId) {
+      loadChecklist();
+    }
+  }
+}
+
+function showChecklistToggle(show) {
+  var btn = document.getElementById('checklist-toggle');
+  if (!btn) return;
+  if (show) { btn.classList.add('visible'); }
+  else {
+    btn.classList.remove('visible');
+    var sb = document.getElementById('checklist-sidebar');
+    if (sb) sb.classList.remove('open');
+  }
+}
+
+function loadChecklist() {
+  var negId = state.negocioId;
+  if (!negId) return;
+  clState.negocioId = negId;
+  var body = document.getElementById('cl-body');
+  if (body) body.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2)">Carregando...</div>';
+  api('get_checklist', { negocio_id: negId }).then(function(data) {
+    clState.items = (data.checklist && data.checklist.items) || [];
+    clState.history = data.history || [];
+    clState.loaded = true;
+    var dateEl = document.getElementById('cl-date');
+    if (dateEl) {
+      var d = new Date();
+      var dias = ['Dom','Seg','Ter','Qua','Qui','Sex','Sab'];
+      dateEl.textContent = dias[d.getDay()] + ', ' + String(d.getDate()).padStart(2,'0') + '/' + String(d.getMonth()+1).padStart(2,'0') + '/' + d.getFullYear();
+    }
+    renderChecklist();
+  }).catch(function(e) {
+    var body = document.getElementById('cl-body');
+    if (body) body.innerHTML = '<div style="text-align:center;padding:20px;color:var(--red)">Erro ao carregar checklist</div>';
+  });
+}
+
+function renderChecklist() {
+  var body = document.getElementById('cl-body');
+  if (!body) return;
+  var items = clState.items;
+  var totalItems = 0;
+  var checkedItems = 0;
+  items.forEach(function(it) {
+    totalItems++;
+    if (it.checked) checkedItems++;
+    (it.subItems || []).forEach(function(si) {
+      totalItems++;
+      if (si.checked) checkedItems++;
+    });
+  });
+  var pct = totalItems > 0 ? Math.round((checkedItems / totalItems) * 100) : 0;
+
+  // Update toggle badge
+  var badge = document.getElementById('cl-toggle-badge');
+  if (badge) badge.textContent = checkedItems + '/' + totalItems;
+
+  var html = '';
+  // Global progress
+  html += '<div class="cl-progress-text"><span>Progresso</span><span>' + checkedItems + '/' + totalItems + ' (' + pct + '%)</span></div>';
+  html += '<div class="cl-progress-bar"><div class="cl-progress-fill" style="width:' + pct + '%"></div></div>';
+
+  // Items
+  items.forEach(function(it, idx) {
+    html += '<div class="cl-item" data-id="' + it.id + '">';
+    // Main item row
+    var subChecked = (it.subItems || []).filter(function(s){return s.checked}).length;
+    var subTotal = (it.subItems || []).length;
+    html += '<div class="cl-item-row' + (it.checked ? ' checked' : '') + '">';
+    html += '<button class="cl-checkbox' + (it.checked ? ' checked' : '') + '" onclick="clToggle(\'' + it.id + '\', ' + (!it.checked) + ')"></button>';
+    html += '<span class="cl-item-text" title="' + escAttr(it.title) + '">' + escHtml(it.title) + '</span>';
+    if (subTotal > 0) html += '<span class="cl-sub-progress">' + subChecked + '/' + subTotal + '</span>';
+    html += '<div class="cl-item-actions">';
+    html += '<button class="cl-item-btn" onclick="clAddSubInput(\'' + it.id + '\')" title="Adicionar sub-item">+</button>';
+    html += '<button class="cl-item-btn" onclick="clEditInput(\'' + it.id + '\')" title="Editar">✎</button>';
+    html += '<button class="cl-item-btn danger" onclick="clRemove(\'' + it.id + '\', ' + subTotal + ')" title="Remover">x</button>';
+    html += '</div>';
+    html += '</div>';
+    // Sub-items
+    if (subTotal > 0) {
+      html += '<div class="cl-sub-items">';
+      (it.subItems || []).forEach(function(si) {
+        html += '<div class="cl-item-row' + (si.checked ? ' checked' : '') + '">';
+        html += '<button class="cl-checkbox' + (si.checked ? ' checked' : '') + '" onclick="clToggle(\'' + si.id + '\', ' + (!si.checked) + ')"></button>';
+        html += '<span class="cl-item-text" title="' + escAttr(si.title) + '">' + escHtml(si.title) + '</span>';
+        html += '<div class="cl-item-actions">';
+        html += '<button class="cl-item-btn" onclick="clEditInput(\'' + si.id + '\')" title="Editar">✎</button>';
+        html += '<button class="cl-item-btn danger" onclick="clRemove(\'' + si.id + '\', 0)" title="Remover">x</button>';
+        html += '</div>';
+        html += '</div>';
+      });
+      html += '</div>';
+    }
+    // Add sub-item placeholder
+    html += '<div class="cl-add-sub" id="cl-addsub-' + it.id + '"></div>';
+    html += '</div>';
+  });
+
+  // Add new item button
+  html += '<div class="cl-add-item" id="cl-add-area">';
+  html += '<button onclick="clAddNewInput()">[ + NOVO ITEM ]</button>';
+  html += '</div>';
+
+  // History
+  if (clState.history && clState.history.length > 0) {
+    html += '<div class="cl-history">';
+    html += '<div class="cl-history-title">Histórico (últimos 7 dias)</div>';
+    clState.history.slice().reverse().forEach(function(h) {
+      var total = items.length + items.reduce(function(s,i){return s+(i.subItems||[]).length},0);
+      var done = h.completed ? h.completed.length : 0;
+      var hpct = total > 0 ? Math.round((done / total) * 100) : 0;
+      html += '<div class="cl-history-row">';
+      html += '<span>' + h.date + '</span>';
+      html += '<span>' + done + ' feitos</span>';
+      html += '<div class="cl-history-bar"><div class="cl-history-bar-fill" style="width:' + hpct + '%"></div></div>';
+      html += '</div>';
+    });
+    html += '</div>';
+  }
+
+  body.innerHTML = html;
+}
+
+function clToggle(itemId, checked) {
+  // Optimistic update
+  var found = false;
+  clState.items.forEach(function(it) {
+    if (it.id === itemId) { it.checked = checked; found = true; return; }
+    (it.subItems || []).forEach(function(si) {
+      if (si.id === itemId) { si.checked = checked; found = true; }
+    });
+  });
+  if (found) renderChecklist();
+  api('toggle_checklist_item', { negocio_id: state.negocioId, item_id: itemId, checked: checked });
+}
+
+function clRemove(itemId, subCount) {
+  if (subCount > 0) {
+    if (!confirm('Este item tem ' + subCount + ' sub-itens. Remover mesmo assim?')) return;
+  }
+  clState.items = clState.items.filter(function(it) { return it.id !== itemId; });
+  clState.items.forEach(function(it) {
+    it.subItems = (it.subItems || []).filter(function(si) { return si.id !== itemId; });
+  });
+  renderChecklist();
+  api('remove_checklist_item', { negocio_id: state.negocioId, item_id: itemId });
+}
+
+function clAddNewInput() {
+  var area = document.getElementById('cl-add-area');
+  if (!area) return;
+  area.innerHTML = '<div style="display:flex;gap:6px;width:100%"><input class="cl-inline-input" id="cl-new-input" placeholder="Nome do item..." onkeydown="clNewInputKey(event)"><button class="cl-item-btn" onclick="clAddNewConfirm()" style="opacity:1;color:var(--green)">OK</button><button class="cl-item-btn" onclick="renderChecklist()" style="opacity:1">ESC</button></div>';
+  var inp = document.getElementById('cl-new-input');
+  if (inp) inp.focus();
+}
+
+function clNewInputKey(e) {
+  if (e.key === 'Enter') clAddNewConfirm();
+  if (e.key === 'Escape') renderChecklist();
+}
+
+function clAddNewConfirm() {
+  var inp = document.getElementById('cl-new-input');
+  if (!inp || !inp.value.trim()) return;
+  var title = inp.value.trim();
+  api('add_checklist_item', { negocio_id: state.negocioId, title: title }).then(function(res) {
+    if (res.success && res.item) {
+      res.item.subItems = res.item.subItems || [];
+      clState.items.push(res.item);
+      renderChecklist();
+    }
+  });
+}
+
+function clAddSubInput(parentId) {
+  var area = document.getElementById('cl-addsub-' + parentId);
+  if (!area) return;
+  area.innerHTML = '<div style="display:flex;gap:6px;width:100%"><input class="cl-inline-input" id="cl-sub-input-' + parentId + '" placeholder="Sub-item..." onkeydown="clSubInputKey(event,\'' + parentId + '\')"><button class="cl-item-btn" onclick="clAddSubConfirm(\'' + parentId + '\')" style="opacity:1;color:var(--green)">OK</button><button class="cl-item-btn" onclick="renderChecklist()" style="opacity:1">ESC</button></div>';
+  var inp = document.getElementById('cl-sub-input-' + parentId);
+  if (inp) inp.focus();
+}
+
+function clSubInputKey(e, parentId) {
+  if (e.key === 'Enter') clAddSubConfirm(parentId);
+  if (e.key === 'Escape') renderChecklist();
+}
+
+function clAddSubConfirm(parentId) {
+  var inp = document.getElementById('cl-sub-input-' + parentId);
+  if (!inp || !inp.value.trim()) return;
+  var title = inp.value.trim();
+  api('add_checklist_item', { negocio_id: state.negocioId, title: title, parent_id: parentId }).then(function(res) {
+    if (res.success && res.item) {
+      clState.items.forEach(function(it) {
+        if (it.id === parentId) {
+          if (!it.subItems) it.subItems = [];
+          it.subItems.push(res.item);
+        }
+      });
+      renderChecklist();
+    }
+  });
+}
+
+function clFindRow(itemId) {
+  var rows = document.querySelectorAll('#checklist-sidebar .cl-item-row');
+  for (var i = 0; i < rows.length; i++) {
+    var cb = rows[i].querySelector('.cl-checkbox');
+    if (cb && cb.getAttribute('onclick') && cb.getAttribute('onclick').indexOf("'" + itemId + "'") !== -1) {
+      return rows[i];
+    }
+  }
+  return null;
+}
+
+function clEditInput(itemId) {
+  var row = clFindRow(itemId);
+  if (!row) return;
+  var textSpan = row.querySelector('.cl-item-text');
+  if (!textSpan) return;
+  if (row.querySelector('.cl-inline-input')) return;
+  var currentTitle = textSpan.getAttribute('title') || textSpan.textContent;
+  var input = document.createElement('input');
+  input.className = 'cl-inline-input';
+  input.id = 'cl-edit-' + itemId;
+  input.value = currentTitle;
+  input.style.flex = '1';
+  input.style.minWidth = '0';
+  textSpan.replaceWith(input);
+  input.focus();
+  input.select();
+  var committed = false;
+  input.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') { e.preventDefault(); if (!committed) { committed = true; clEditConfirm(itemId); } }
+    else if (e.key === 'Escape') { e.preventDefault(); if (!committed) { committed = true; renderChecklist(); } }
+  });
+  input.addEventListener('blur', function() {
+    if (committed) return;
+    committed = true;
+    clEditConfirm(itemId);
+  });
+}
+
+function clEditConfirm(itemId) {
+  var inp = document.getElementById('cl-edit-' + itemId);
+  if (!inp) return;
+  var newTitle = inp.value.trim();
+  if (!newTitle) { renderChecklist(); return; }
+  var updated = false;
+  var prev = '';
+  clState.items.forEach(function(it) {
+    if (it.id === itemId) { prev = it.title; it.title = newTitle; updated = true; }
+    (it.subItems || []).forEach(function(si) {
+      if (si.id === itemId) { prev = si.title; si.title = newTitle; updated = true; }
+    });
+  });
+  if (!updated) { renderChecklist(); return; }
+  renderChecklist();
+  if (prev === newTitle) return;
+  api('edit_checklist_item', { negocio_id: state.negocioId, item_id: itemId, title: newTitle }).catch(function(){});
+}
+
+// Delegated double-click on item text triggers edit
+(function() {
+  var sb = document.getElementById('checklist-sidebar');
+  if (!sb || sb.__dblclickBound) return;
+  sb.__dblclickBound = true;
+  sb.addEventListener('dblclick', function(e) {
+    var span = e.target && e.target.closest ? e.target.closest('.cl-item-text') : null;
+    if (!span) return;
+    var row = span.closest('.cl-item-row');
+    if (!row) return;
+    var cb = row.querySelector('.cl-checkbox');
+    if (!cb) return;
+    var oc = cb.getAttribute('onclick') || '';
+    var m = oc.match(/clToggle\('([^']+)'/);
+    if (m && m[1]) clEditInput(m[1]);
+  });
+})();
+
+// ========== END CHECKLIST SIDEBAR ==========
+
+</script>
+<div id="voice-modal" class="voice-modal" onclick="if(event.target===this)closeVoiceModal()">
+  <div class="voice-box" id="voice-box"></div>
+</div>
+<div id="exec-modal" class="exec-modal" onclick="if(event.target===this)closeExecModal()">
+  <div class="exec-box">
+    <div class="exec-header">
+      <span class="exec-title" id="exec-title">EXECUTANDO AGENTE</span>
+      <button class="exec-close" onclick="closeExecModal()">✕</button>
+    </div>
+    <div class="exec-body" id="exec-body"></div>
+    <div class="exec-footer" id="exec-footer" style="display:none"></div>
+  </div>
+</div>
+
+<div id="checklist-sidebar">
+  <div class="cl-header">
+    <div>
+      <div class="cl-title">CHECKLIST DIARIO</div>
+      <div class="cl-date" id="cl-date"></div>
+    </div>
+    <button class="cl-close" onclick="toggleChecklist()">[X]</button>
+  </div>
+  <div class="cl-body" id="cl-body">
+    <div class="loading"><div class="loading-dots"><span>.</span><span>.</span><span>.</span></div></div>
+  </div>
+</div>
+<button id="checklist-toggle" onclick="toggleChecklist()">
+  <span>[&#10003;]</span> Checklist
+  <span class="cl-toggle-badge" id="cl-toggle-badge">0</span>
+</button>
+</body>
+</html>
